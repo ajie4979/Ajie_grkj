@@ -26,6 +26,10 @@
     {
       "pattern": "ajcd.cc.cd/*",
       "zone_id": "fdcd43003cad330a282289bdce04d3bb"
+    },
+    {
+      "pattern": "www.ajcd.cc.cd/*",
+      "zone_id": "fdcd43003cad330a282289bdce04d3bb"
     }
   ],
   "observability": {
