@@ -53,13 +53,13 @@ export async function GET(request: Request) {
       prisma.$queryRaw<{ date: string; count: bigint }[]>`
         SELECT date(created_at) as date, COUNT(DISTINCT ip) as count
         FROM "Visitor"
-        WHERE created_at >= ${fourteenDaysAgo}::timestamp
+        WHERE created_at >= ${fourteenDaysAgo.toISOString()}
         GROUP BY date(created_at)
       `,
       prisma.$queryRaw<{ date: string; count: bigint }[]>`
         SELECT date(created_at) as date, COUNT(*) as count
         FROM "Comment"
-        WHERE created_at >= ${fourteenDaysAgo}::timestamp
+        WHERE created_at >= ${fourteenDaysAgo.toISOString()}
         GROUP BY date(created_at)
       `,
       prisma.post.findMany({

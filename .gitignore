@@ -47,8 +47,10 @@ next-env.d.ts
 # admin build output (rebuilt on deploy)
 /public/admin
 
-# Cloudflare Wrangler local state (sqlite, wasm, etc.)
+# Cloudflare Wrangler / OpenNext build artifacts
 /.wrangler
+/.open-next
+/cloudflare-env.d.ts
 
 # local debug / one-off scripts (kept on disk but not in repo)
 analyze-*.cjs
@@ -60,6 +62,9 @@ fix-*.cjs
 
 # local placeholder images used during early development
 # /public/images
+
+# 本地改造备份（可回滚，不提交）
+/.backup-cf-migration/
 
 # OS / editor temp
 Thumbs.db

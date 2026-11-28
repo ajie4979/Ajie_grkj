@@ -81,7 +81,7 @@ export async function GET(request: Request) {
     >`
       SELECT date(created_at) as date, COUNT(DISTINCT ip) as count
       FROM "Visitor"
-      WHERE created_at >= ${thirtyDaysAgo}::timestamp
+      WHERE created_at >= ${thirtyDaysAgo.toISOString()}
       GROUP BY date(created_at)
     `;
 

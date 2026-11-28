@@ -1,4 +1,8 @@
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
+
+// 本地开发时注入 Cloudflare 绑定，生产构建由 OpenNext 接管
+initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
   compress: true,
@@ -34,6 +38,8 @@ const nextConfig: NextConfig = {
     ],
   },
   images: {
+    // Workers 上不能跑 sharp 原生模块，关闭运行时图片优化
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
