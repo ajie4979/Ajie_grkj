@@ -22,7 +22,14 @@
       "service": "ddmer-blog"
     }
   ],
+  "routes": [
+    {
+      "pattern": "ajcd.cc.cd/*",
+      "zone_id": "fdcd43003cad330a282289bdce04d3bb"
+    }
+  ],
   "observability": {
     "enabled": true
-  }
+  },
+  "workers_dev": true
 }
