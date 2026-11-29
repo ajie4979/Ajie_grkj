@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { siteConfig } from "@/siteConfig";
-import { marked } from "marked";
 import { prisma } from "@/app/lib/prisma";
 import { getDbSiteConfig } from "@/app/lib/site-config-db";
 
@@ -70,6 +69,8 @@ async function generateItem(post: any, siteUrl: string, feedAuthor: string): Pro
   let contentHtml = "";
   if (post.content) {
     try {
+      // 动态加载 marked，避免打进 Worker 顶层 bundle 拖慢冷启动
+      const { marked } = await import("marked");
       contentHtml = await marked.parse(post.content);
     } catch {
       contentHtml = escapeXml(post.content);

@@ -5,48 +5,11 @@ import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { marked } from "marked";
-import hljs from "highlight.js/lib/core";
-import typescript from "highlight.js/lib/languages/typescript";
-import javascript from "highlight.js/lib/languages/javascript";
-import python from "highlight.js/lib/languages/python";
-import bash from "highlight.js/lib/languages/bash";
-import shell from "highlight.js/lib/languages/shell";
-import json from "highlight.js/lib/languages/json";
-import css from "highlight.js/lib/languages/css";
-import xml from "highlight.js/lib/languages/xml";
-import nginx from "highlight.js/lib/languages/nginx";
-import sql from "highlight.js/lib/languages/sql";
-import dockerfile from "highlight.js/lib/languages/dockerfile";
-import makefile from "highlight.js/lib/languages/makefile";
-import plaintext from "highlight.js/lib/languages/plaintext";
 import { X } from "lucide-react";
-
-hljs.registerLanguage("typescript", typescript);
-hljs.registerLanguage("ts", typescript);
-hljs.registerLanguage("tsx", typescript);
-hljs.registerLanguage("javascript", javascript);
-hljs.registerLanguage("js", javascript);
-hljs.registerLanguage("python", python);
-hljs.registerLanguage("py", python);
-hljs.registerLanguage("bash", bash);
-hljs.registerLanguage("sh", bash);
-hljs.registerLanguage("shell", shell);
-hljs.registerLanguage("json", json);
-hljs.registerLanguage("css", css);
-hljs.registerLanguage("html", xml);
-hljs.registerLanguage("xml", xml);
-hljs.registerLanguage("svg", xml);
-hljs.registerLanguage("nginx", nginx);
-hljs.registerLanguage("sql", sql);
-hljs.registerLanguage("dockerfile", dockerfile);
-hljs.registerLanguage("makefile", makefile);
-hljs.registerLanguage("text", plaintext);
-hljs.registerLanguage("plaintext", plaintext);
-hljs.registerLanguage("console", shell);
-hljs.registerLanguage("ini", plaintext);
-
-marked.use({ async: false });
+// 注意：marked / highlight.js 不在此处静态 import。
+// 它们是纯浏览器端的重依赖，若在模块顶层加载会被打进 Worker 服务端 bundle，
+// 冷启动时注册 20+ 语言会耗尽 Workers 免费版 10ms CPU 限额（Error 1102）。
+// 下面在 useEffect 里动态 import，服务端渲染阶段完全不碰这些库。
 import {
   ArrowLeft,
   Calendar,
@@ -59,11 +22,69 @@ import { getPostBySlug, likePost, type PostDetail } from "@/app/api";
 import ReadingProgress from "@/components/ui/ReadingProgress";
 import PostComments from "@/components/posts/PostComments";
 
+// 浏览器端按需加载 Markdown 渲染器，服务端渲染阶段完全不加载这些重依赖。
+// 语言注册只在浏览器首次用到时执行一次，避免 Workers 冷启动 CPU 超限。
+let markdownModulesPromise: Promise<{
+  marked: typeof import("marked")["marked"];
+  hljs: any;
+}> | null = null;
+
+function loadMarkdownModules() {
+  if (!markdownModulesPromise) {
+    markdownModulesPromise = Promise.all([
+      import("marked"),
+      import("highlight.js/lib/core"),
+      import("highlight.js/lib/languages/typescript"),
+      import("highlight.js/lib/languages/javascript"),
+      import("highlight.js/lib/languages/python"),
+      import("highlight.js/lib/languages/bash"),
+      import("highlight.js/lib/languages/shell"),
+      import("highlight.js/lib/languages/json"),
+      import("highlight.js/lib/languages/css"),
+      import("highlight.js/lib/languages/xml"),
+      import("highlight.js/lib/languages/nginx"),
+      import("highlight.js/lib/languages/sql"),
+      import("highlight.js/lib/languages/dockerfile"),
+      import("highlight.js/lib/languages/makefile"),
+      import("highlight.js/lib/languages/plaintext"),
+    ]).then(([markedMod, coreMod, ts, js, py, bash, shell, json, css, xml, nginx, sql, docker, make, text]) => {
+      const hljs = coreMod.default;
+      hljs.registerLanguage("typescript", ts.default);
+      hljs.registerLanguage("ts", ts.default);
+      hljs.registerLanguage("tsx", ts.default);
+      hljs.registerLanguage("javascript", js.default);
+      hljs.registerLanguage("js", js.default);
+      hljs.registerLanguage("python", py.default);
+      hljs.registerLanguage("py", py.default);
+      hljs.registerLanguage("bash", bash.default);
+      hljs.registerLanguage("sh", bash.default);
+      hljs.registerLanguage("shell", shell.default);
+      hljs.registerLanguage("json", json.default);
+      hljs.registerLanguage("css", css.default);
+      hljs.registerLanguage("html", xml.default);
+      hljs.registerLanguage("xml", xml.default);
+      hljs.registerLanguage("svg", xml.default);
+      hljs.registerLanguage("nginx", nginx.default);
+      hljs.registerLanguage("sql", sql.default);
+      hljs.registerLanguage("dockerfile", docker.default);
+      hljs.registerLanguage("makefile", make.default);
+      hljs.registerLanguage("text", text.default);
+      hljs.registerLanguage("plaintext", text.default);
+      hljs.registerLanguage("console", shell.default);
+      hljs.registerLanguage("ini", text.default);
+      markedMod.marked.use({ async: false });
+      return { marked: markedMod.marked, hljs };
+    });
+  }
+  return markdownModulesPromise;
+}
+
 export default function PostDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const highlightKeyword = searchParams.get("highlight") || "";
   const [post, setPost] = useState<PostDetail | null>(null);
+  const [contentHtml, setContentHtml] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [likedPosts, setLikedPosts] = useState<Set<number>>(() => {
@@ -94,14 +115,24 @@ export default function PostDetailPage() {
     return () => { active = false; };
   }, [slug]);
 
-  // 代码高亮
+  // 浏览器端解析 Markdown + 代码高亮（不在服务端执行，规避 Workers CPU 限额）
   useEffect(() => {
     if (!post) return;
-    requestAnimationFrame(() => {
-      document.querySelectorAll<HTMLElement>(".post-content pre code[class*=language-]").forEach((el) => {
-        hljs.highlightElement(el);
+    let active = true;
+    loadMarkdownModules()
+      .then(({ marked, hljs }) => {
+        if (!active) return;
+        setContentHtml(marked.parse(post.content) as string);
+        requestAnimationFrame(() => {
+          document.querySelectorAll<HTMLElement>(".post-content pre code[class*=language-]").forEach((el) => {
+            hljs.highlightElement(el);
+          });
+        });
+      })
+      .catch(() => {
+        if (active) setContentHtml("<p>正文渲染失败，请刷新重试。</p>");
       });
-    });
+    return () => { active = false; };
   }, [post]);
 
   // 高亮搜索关键词并滚动到第一个匹配位置
@@ -169,7 +200,7 @@ export default function PostDetailPage() {
         firstMark.scrollIntoView({ behavior: "smooth", block: "center" });
       });
     }
-  }, [post, highlightKeyword]);
+  }, [post, contentHtml, highlightKeyword]);
 
   async function handleLike() {
     if (!post) return;
@@ -434,7 +465,7 @@ export default function PostDetailPage() {
             <div
               className="post-content prose prose-sm sm:prose-base md:prose-lg dark:prose-invert max-w-none text-slate-800 dark:text-slate-200 leading-relaxed"
               onClick={handleContentClick}
-              dangerouslySetInnerHTML={{ __html: marked.parse(post.content) as string }}
+              dangerouslySetInnerHTML={{ __html: contentHtml || "<p>正在加载正文…</p>" }}
             />
           </div>
         </div>
