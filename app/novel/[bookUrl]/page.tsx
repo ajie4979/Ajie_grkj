@@ -445,7 +445,8 @@ export default function BookDetailPage() {
     if (book.format === "txt") {
       setTextLoading(true);
       try {
-        const res = await fetch(book.file_url);
+        // 走同源代理，避免直连 R2 触发 CORS
+        const res = await fetch(`/api/books/${book.id}/file`);
         const text = await res.text();
         setTextContent(text);
       } catch {
@@ -513,9 +514,8 @@ export default function BookDetailPage() {
         const epubModule = await import("epubjs");
         const ePub = epubModule.default || (epubModule as any);
 
-        const fullUrl = book.file_url.startsWith("http")
-          ? book.file_url
-          : `${window.location.origin}${book.file_url}`;
+        // 走同源代理接口：epubjs 需要 fetch + Range 读取 zip，直连 R2 会因缺少 CORS 头被浏览器拦截
+        const fullUrl = `/api/books/${book.id}/file`;
         const book_epub = ePub(fullUrl);
         bookRef.current = book_epub;
 
@@ -1077,7 +1077,7 @@ export default function BookDetailPage() {
         {book.format === "pdf" && (
           <div className="rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
             <iframe
-              src={book.file_url}
+              src={`/api/books/${book.id}/file`}
               className="w-full"
               style={{ height: "calc(100vh - 120px)" }}
               title={book.title}

@@ -18,7 +18,20 @@
 | 友链 | 3 条 |
 | 书签导航 | 3 个分类、7 个站点 |
 | 音乐 | 3 首真实可播放的 MP3（存于 R2） |
-| 小说 | 2 本真实可阅读的 epub（存于 R2，各 3 章） |
+| 小说 | 2 本真实可阅读的 epub（存于 R2，各 3 章）+ 1 本 TXT + 1 本 PDF |
+
+### 单独重新导入图书馆示例（EPUB/TXT/PDF）
+
+图书文件通过同源代理 `/api/books/{id}/file` 加载（解决 R2 缺 CORS 头导致 epubjs 一直加载的问题）。
+新增 TXT/PDF 示例文件需先上传到 R2（**必须加 `--remote`**，否则只传到本地 bucket）：
+
+```bash
+npx wrangler r2 object put ddmer-blog-files/demo/demo-readme.txt --file=scripts/demo-data/files/demo-readme.txt --content-type='text/plain; charset=utf-8' --remote
+npx wrangler r2 object put ddmer-blog-files/demo/demo-reader.pdf --file=scripts/demo-data/files/demo-reader.pdf --content-type='application/pdf' --remote
+npx wrangler d1 execute ddmer-blog-db --remote --file=scripts/demo-data/demo-books-reseed.sql
+```
+
+PDF 的 `file_url` 带 `?v=2` 是为了绕过此前无参数 URL 的 404 被 CDN 缓存。
 
 ## 清除示例数据（手动执行）
 
@@ -38,6 +51,8 @@ npx wrangler r2 object delete ddmer-blog-files/demo/song2.mp3
 npx wrangler r2 object delete ddmer-blog-files/demo/song3.mp3
 npx wrangler r2 object delete ddmer-blog-files/demo/demo-novel.epub
 npx wrangler r2 object delete ddmer-blog-files/demo/demo-essay.epub
+npx wrangler r2 object delete ddmer-blog-files/demo/demo-readme.txt
+npx wrangler r2 object delete ddmer-blog-files/demo/demo-reader.pdf
 ```
 
 ## 重新生成 SQL
