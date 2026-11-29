@@ -4,8 +4,9 @@
  * 说明：
  * - 只走 music.163.com/api 下的公开接口，不需要登录 cookie
  * - 音频链接是 http:// 且带时效参数，统一转 https:// 以适配 HTTPS 站点
- * - 取链采用「官方 API + gdstudio」双链路竞速：CF 出口 IP 可能被官方风控，
- *   任一链路先返回有效链接即用，避免单点失效
+ * - 取链主链路在 app/api/music/stream/route.ts：api.injahow.cn/meting（302 直链，
+ *   不受 CF 出口 IP 风控影响）；本文件的官方 + gdstudio 作为备份
+ * - 以后音源失效只需改 stream route 的 resolveInjahow() 和本文件的两个 getUrlFrom*()
  * - 所有请求都带超时控制，避免 Worker 被慢请求拖死
  */
 
