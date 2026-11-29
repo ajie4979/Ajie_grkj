@@ -108,11 +108,31 @@ echo "值" | npx wrangler secret put R2_ACCESS_KEY_ID
 
 ### 2. GitHub OAuth（评论/留言登录）
 
+> 本项目**已配置完成**，实际值见下方。
+
 1. GitHub → Settings → Developer settings → **OAuth Apps** → New OAuth App
-2. Homepage URL 填你的站点域名
-3. Authorization callback URL 填 `https://你的域名/api/auth/github/callback`
+2. Application name 随便填；Homepage URL 填 `https://www.ajcd.cc.cd`
+3. Authorization callback URL 填 **`https://www.ajcd.cc.cd/api/auth/github/callback`**
+   （注意是填在 Redirect URI 框，不是 Application description 框；三个复选框都不用勾）
 4. 注册后得到 `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
 5. 你的 GitHub 用户名 → `ADMIN_GITHUB_USERS`（只有这个号能进后台）
+6. `FRONTEND_ORIGIN` 固定填 `https://www.ajcd.cc.cd`，且**必须和回调 URL 的域名一致**——
+   代码里发登录和换 token 分别用这两个值拼地址，不一致会报 `redirect_uri mismatch`。
+   所以登录统一走 www 域名，别从主域名 `ajcd.cc.cd` 点登录。
+7. `SECRET_KEY` 是 JWT 签名密钥，生成 32 字节随机十六进制串即可：
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+
+#### 已配置（当前项目）
+
+| 变量 | 说明 |
+|---|---|
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 已写入 Worker Secrets |
+| `ADMIN_GITHUB_USERS` | `ajie4979`（后台 GitHub 登录白名单） |
+| `FRONTEND_ORIGIN` | `https://www.ajcd.cc.cd` |
+| `SECRET_KEY` | 已写入 Worker Secrets（随机值，不落盘） |
+
+验证方式：访问 `https://www.ajcd.cc.cd/api/auth/github/login?state=admin`
+应返回 307 跳转到 `github.com/login/oauth/authorize`，且 `redirect_uri` 与上面一致。
 
 ---
 
