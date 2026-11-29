@@ -32,7 +32,7 @@ function parseLrc(lrcText: string) {
 type PlayMode = "loop" | "single" | "random";
 type SongType = "netease" | "local";
 
-interface Song {
+export interface Song {
   id: string;
   title: string;
   artist: string;
@@ -42,7 +42,13 @@ interface Song {
   lyrics: { time: number; text: string }[];
   type: SongType;
   dbId?: number;
+  /** 网易云 url_id / lyric_id，搜索结果入列后走 stream/lyrics 代理 */
+  url_id?: string;
+  lyric_id?: string;
+  duration?: number;
 }
+
+const FAVORITES_KEY = "ddmer-music-favorites-v1";
 
 interface MusicContextType {
   playlist: Song[];
@@ -61,6 +67,13 @@ interface MusicContextType {
   saying: string;
   refreshSaying: () => void;
   refreshPlaylist: () => Promise<void>;
+  // 收藏
+  favorites: Song[];
+  isFavorite: (id: string) => boolean;
+  toggleFavorite: (song: Song) => void;
+  removeFavorite: (id: string) => void;
+  playFavoriteList: () => void;
+  playSearchSong: (song: Song) => void;
   togglePlay: () => void;
   nextSong: () => void;
   prevSong: () => void;
@@ -87,6 +100,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [isMuted, setIsMuted] = useState(false);
   const [playMode, setPlayMode] = useState<PlayMode>("loop");
   const [saying, setSaying] = useState("");
+  const [favorites, setFavorites] = useState<Song[]>([]);
+  const favoritesHydrated = useRef(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const playModeRef = useRef(playMode);
   const nextSongRef = useRef<() => void>(() => {});
@@ -105,6 +120,31 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => { refreshSaying(); }, [refreshSaying]);
+
+  // 收藏：初始化从 localStorage 读取，后续变化写回
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(FAVORITES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setFavorites(
+            parsed
+              .filter((s) => s && s.id && s.src)
+              .map((s) => ({ ...s, lyrics: [] }))
+          );
+        }
+      }
+    } catch { /* ignore corrupt data */ }
+    favoritesHydrated.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!favoritesHydrated.current) return;
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    } catch { /* storage full / disabled */ }
+  }, [favorites]);
 
   // 实际的拉取逻辑：被初次 mount / refreshPlaylist / 进入 /music 路由 三处复用
   const fetchMusicData = useCallback(async (opts?: { silent?: boolean }) => {
@@ -202,6 +242,45 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const refreshPlaylist = useCallback(async () => {
     await fetchMusicData({ silent: true });
   }, [fetchMusicData]);
+
+  // ── 收藏 ──
+  const isFavorite = useCallback(
+    (id: string) => favorites.some((s) => s.id === id),
+    [favorites]
+  );
+
+  const toggleFavorite = useCallback((song: Song) => {
+    setFavorites((prev) => {
+      const exists = prev.some((s) => s.id === song.id);
+      if (exists) return prev.filter((s) => s.id !== song.id);
+      // 不持久化歌词数组，避免 localStorage 膨胀
+      return [{ ...song, lyrics: [] }, ...prev];
+    });
+  }, []);
+
+  const removeFavorite = useCallback((id: string) => {
+    setFavorites((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  const playFavoriteList = useCallback(() => {
+    if (favorites.length === 0) return;
+    setPlaylist(favorites);
+    setCurrentIndex(0);
+    setIsPlaying(true);
+  }, [favorites]);
+
+  /** 把搜索结果加入当前播放列表并立即播放；已存在则直接跳转 */
+  const playSearchSong = useCallback((song: Song) => {
+    const list = playlistRef.current;
+    const idx = list.findIndex((s) => s.id === song.id);
+    if (idx >= 0) {
+      setCurrentIndex(idx);
+    } else {
+      setPlaylist([...list, song]);
+      setCurrentIndex(list.length);
+    }
+    setIsPlaying(true);
+  }, []);
 
   // Fetch lyrics when song changes
   useEffect(() => {
@@ -319,6 +398,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         isPlaying, progress, currentTime, duration,
         currentLyric, allLyrics: lyrics, isLoading,
         volume, isMuted, playMode, saying, refreshSaying, refreshPlaylist,
+        favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
         togglePlay, nextSong, prevSong, handleSeek, playSong,
         setVolume, toggleMute, togglePlayMode,
       }}

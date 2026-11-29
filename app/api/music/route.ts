@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import Meting from "@meting/core";
+import {
+  getSongDetail,
+  getSongUrl,
+  type NeteaseSong,
+} from "@/app/lib/netease";
 
 // 歌单是动态数据，不允许 Next.js / CDN 缓存
 export const dynamic = "force-dynamic";
@@ -23,67 +27,82 @@ interface SongData {
   dbId?: number;
 }
 
-async function getNeteaseSongs(playlistId: string | null, songIds: string | null): Promise<SongData[]> {
-  const meting = new Meting("netease");
-  meting.format(true);
+/** 从网易云歌单页抓取歌曲 ID 列表（官方 Web API 无直接歌单详情接口） */
+async function fetchPlaylistTrackIds(playlistId: string): Promise<string[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(`https://music.163.com/playlist?id=${playlistId}`, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        Referer: "https://music.163.com/",
+      },
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    // 歌单页内嵌 <li data-res-id="123456"> 或 "songId":123456
+    const ids = new Set<string>();
+    for (const m of html.matchAll(/data-res-id="(\d+)"/g)) ids.add(m[1]);
+    for (const m of html.matchAll(/"songId"\s*:\s*"?(\d+)"?/g)) ids.add(m[1]);
+    for (const m of html.matchAll(/"id"\s*:\s*(\d{6,})/g)) ids.add(m[1]);
+    return [...ids].slice(0, 100);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-  let tracks: { id: string; name: string; artist: string[]; pic_id: string; url_id: string; lyric_id: string }[] = [];
+async function getNeteaseSongs(playlistId: string | null, songIds: string | null): Promise<SongData[]> {
+  let ids: string[] = [];
 
   if (playlistId) {
-    const raw = await meting.playlist(playlistId);
-    const parsed = JSON.parse(raw as string);
-    tracks = Array.isArray(parsed) ? parsed : [];
+    ids = await fetchPlaylistTrackIds(playlistId);
   } else if (songIds) {
-    const ids = songIds.split(",").map((s) => s.trim()).filter(Boolean);
-    const results = await Promise.all(
-      ids.map(async (id) => {
-        try {
-          const raw = await meting.song(id);
-          const parsed = JSON.parse(raw as string);
-          return Array.isArray(parsed) ? parsed : [parsed];
-        } catch {
-          return [];
-        }
-      })
-    );
-    tracks = results.flat();
+    ids = songIds.split(",").map((s) => s.trim()).filter((s) => /^\d+$/.test(s));
   }
 
-  const songs: SongData[] = await Promise.all(
-    tracks.map(async (track) => {
-      let src = "";
-      try {
-        const urlRaw = await meting.url(track.url_id, 320);
-        const urlData = JSON.parse(urlRaw as string);
-        src = (urlData.url || "").replace(/^http:\/\//, "https://");
-      } catch {
-        // ignore
-      }
+  if (ids.length === 0) return [];
 
-      let cover = "";
-      try {
-        const picRaw = await meting.pic(track.pic_id, 300);
-        const picData = JSON.parse(picRaw as string);
-        cover = (picData.url || "").replace(/^http:\/\//, "https://");
-      } catch {
-        // ignore
-      }
+  // 官方 song/detail 支持批量，一次拿全元信息，避免 N 次请求
+  let tracks: NeteaseSong[] = [];
+  try {
+    tracks = await getSongDetail(ids);
+  } catch (err) {
+    console.error("Netease song detail failed:", err);
+    return [];
+  }
+  if (tracks.length === 0) return [];
 
-      return {
-        id: String(track.id),
-        title: track.name || "未知歌曲",
-        artist: Array.isArray(track.artist) ? track.artist.join(", ") : String(track.artist || "未知歌手"),
-        cover,
-        src: src ? `/api/music/stream?url_id=${track.url_id}` : "",
-        lrcUrl: track.lyric_id ? `/api/music/lyrics?lyric_id=${track.lyric_id}` : "",
-        type: "netease" as const,
-        url_id: String(track.url_id),
-        lyric_id: track.lyric_id ? String(track.lyric_id) : "",
-      };
+  // 只为前 30 首解析播放链接，避免冷启动请求过多导致 Worker CPU 超限
+  const needUrl = tracks.slice(0, 30);
+  const urlResults = await Promise.all(
+    needUrl.map(async (t) => {
+      try {
+        return await getSongUrl(t.url_id, 320000);
+      } catch {
+        return "";
+      }
     })
   );
+  const urlMap = new Map(needUrl.map((t, i) => [t.id, urlResults[i]]));
 
-  return songs.filter((s) => s.src);
+  return tracks
+    .filter((t) => urlMap.has(t.id) && urlMap.get(t.id))
+    .map((t) => ({
+      id: t.id,
+      title: t.title,
+      artist: t.artist,
+      cover: t.cover,
+      src: `/api/music/stream?url_id=${t.url_id}`,
+      lrcUrl: `/api/music/lyrics?lyric_id=${t.lyric_id}`,
+      type: "netease" as const,
+      url_id: t.url_id,
+      lyric_id: t.lyric_id,
+    }));
 }
 
 async function getLocalSongs(): Promise<SongData[]> {

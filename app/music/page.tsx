@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMusic } from "@/components/providers/MusicProvider";
+import { useMusic, type Song } from "@/components/providers/MusicProvider";
 
 const formatTime = (s: number) => {
   if (!s || isNaN(s)) return "0:00";
@@ -78,6 +78,31 @@ const Icons = {
       <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 0115.5-6.36L21 8M21 3v5h-5M21 12a9 9 0 01-15.5 6.36L3 16M3 21v-5h5" />
     </svg>
   ),
+  search: (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="M20 20l-3.5-3.5" />
+    </svg>
+  ),
+  heart: (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 000-7.8z" />
+    </svg>
+  ),
+  heartFilled: (
+    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 000-7.8z" />
+    </svg>
+  ),
+  trash: (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+    </svg>
+  ),
+  playAll: (
+    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+      <path d="M8 5v14l11-7z" /><path d="M3 5h2v14H3z" />
+    </svg>
+  ),
 };
 
 const modeConfig: Record<string, { icon: React.ReactNode; label: string }> = {
@@ -95,12 +120,83 @@ function MusicCard({ children, className = "" }: { children: React.ReactNode; cl
   );
 }
 
+// 播放列表 / 收藏 / 搜索 共用的歌曲行
+function SongRow({
+  song, index, isCurrent, isPlaying, isFav, onPlay, onToggleFav, onRemove, showIndex = true,
+}: {
+  song: Song;
+  index?: number;
+  isCurrent: boolean;
+  isPlaying: boolean;
+  isFav: boolean;
+  onPlay: () => void;
+  onToggleFav: () => void;
+  onRemove?: () => void;
+  showIndex?: boolean;
+}) {
+  return (
+    <div className={`w-full flex items-center gap-1.5 md:gap-3 px-1.5 md:px-3 py-2 md:py-3 rounded-lg md:rounded-xl transition-all duration-300 group ${
+      isCurrent
+        ? "bg-indigo-500/10 dark:bg-indigo-500/20 shadow-sm"
+        : "hover:bg-white/40 dark:hover:bg-slate-700/40 hover:shadow-sm"
+    }`}>
+      {/* 序号 / 播放按钮 */}
+      <button type="button" onClick={onPlay} title={isCurrent && isPlaying ? "正在播放" : "播放"}
+        className="w-6 md:w-7 h-8 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300 hover:text-indigo-500 transition-colors">
+        {showIndex ? (
+          isCurrent && isPlaying ? (
+            <div className="flex items-end justify-center gap-[2px] h-4">
+              {[0, 1, 2].map((j) => (
+                <div key={j} className="w-1 bg-indigo-500 rounded-t-sm animate-pulse" style={{ height: `${6 + j * 4}px`, animationDelay: `${j * 150}ms` }} />
+              ))}
+            </div>
+          ) : (
+            <span className={`text-[10px] md:text-xs font-bold tabular-nums ${isCurrent ? "text-indigo-500" : ""}`}>
+              {String((index ?? 0) + 1).padStart(2, "0")}
+            </span>
+          )
+        ) : (
+          <span className="text-indigo-500">{Icons.play}</span>
+        )}
+      </button>
+      {/* 封面 */}
+      <button type="button" onClick={onPlay} className="shrink-0" title="播放">
+        <span className="block w-8 h-8 md:w-10 md:h-10 rounded-lg overflow-hidden shadow-sm">
+          <img src={song.cover} alt="" className="w-full h-full object-cover" />
+        </span>
+      </button>
+      {/* 信息 */}
+      <button type="button" onClick={onPlay} className="flex-1 min-w-0 text-left" title={song.title}>
+        <div className={`text-xs md:text-sm font-bold truncate ${isCurrent ? "text-indigo-600 dark:text-indigo-300" : "text-slate-800 dark:text-slate-100"}`}>
+          {song.title}
+        </div>
+        <div className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{song.artist}</div>
+      </button>
+      {/* 收藏 */}
+      <button type="button" onClick={onToggleFav} title={isFav ? "取消收藏" : "收藏"}
+        className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+          isFav ? "text-rose-500" : "text-slate-400 hover:text-rose-500"
+        }`}>
+        {isFav ? Icons.heartFilled : Icons.heart}
+      </button>
+      {/* 移除（收藏列表专用） */}
+      {onRemove && (
+        <button type="button" onClick={onRemove} title="从收藏移除"
+          className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-red-500 transition-colors">
+          {Icons.trash}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function MusicPage() {
   const {
     playlist, currentIndex, currentSong, isPlaying, progress, currentTime, duration,
     currentLyric, allLyrics, isLoading, volume, isMuted, playMode,
     togglePlay, nextSong, prevSong, handleSeek, playSong,
     setVolume, toggleMute, togglePlayMode, refreshPlaylist,
+    favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
   } = useMusic();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -110,9 +206,51 @@ export default function MusicPage() {
     try { await refreshPlaylist(); } finally { setRefreshing(false); }
   };
 
+  // ── 搜索状态 ──
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<Song[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [searchSource, setSearchSource] = useState("");
+
+  const doSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const q = searchQuery.trim();
+    if (!q || searching) return;
+    setSearching(true);
+    setSearched(true);
+    setSearchError("");
+    setSearchResults([]);
+    try {
+      const res = await fetch(`/api/music/search?q=${encodeURIComponent(q)}&limit=30`, { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "搜索失败");
+      const list: Song[] = (Array.isArray(data.songs) ? data.songs : []).map((s: any) => ({
+        id: String(s.id),
+        title: String(s.title || "未知歌曲"),
+        artist: String(s.artist || "未知歌手"),
+        cover: String(s.cover || ""),
+        src: `/api/music/stream?url_id=${encodeURIComponent(String(s.url_id || s.id))}`,
+        lrcUrl: `/api/music/lyrics?lyric_id=${encodeURIComponent(String(s.lyric_id || s.id))}`,
+        lyrics: [],
+        type: "netease" as const,
+        url_id: String(s.url_id || s.id),
+        lyric_id: String(s.lyric_id || s.id),
+        duration: Number(s.duration || 0),
+      }));
+      setSearchResults(list);
+      setSearchSource(data.source === "gdstudio" ? "（备份音源）" : "");
+    } catch (err: any) {
+      setSearchError(err?.message || "搜索失败，请稍后重试");
+    } finally {
+      setSearching(false);
+    }
+  };
+
   const lyricContainerRef = useRef<HTMLDivElement>(null);
   const activeLyricRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState<"lyrics" | "playlist">("lyrics");
+  const [tab, setTab] = useState<"lyrics" | "playlist" | "search" | "favorites">("lyrics");
 
   const activeLyricIndex = useMemo(() => {
     if (!allLyrics.length) return -1;
@@ -269,9 +407,9 @@ export default function MusicPage() {
 
       {/* Tab switch */}
       <div className="flex items-stretch gap-2 mb-3 md:mb-4">
-        <div className="flex-1 flex gap-1 rounded-xl md:rounded-2xl bg-white/30 dark:bg-slate-800/40 backdrop-blur-md border border-white/30 dark:border-white/10 p-1">
+        <div className="flex-1 flex gap-0.5 md:gap-1 rounded-xl md:rounded-2xl bg-white/30 dark:bg-slate-800/40 backdrop-blur-md border border-white/30 dark:border-white/10 p-1">
           <button type="button" onClick={() => setTab("lyrics")}
-            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-xs md:text-sm font-bold transition-all flex items-center justify-center gap-1 md:gap-1.5 ${
+            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-sm font-bold transition-all flex items-center justify-center gap-0.5 md:gap-1.5 ${
               tab === "lyrics"
                 ? "bg-white/60 dark:bg-slate-700/70 text-indigo-600 dark:text-indigo-400 shadow-sm"
                 : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -279,15 +417,36 @@ export default function MusicPage() {
             {Icons.lyrics} 歌词
           </button>
           <button type="button" onClick={() => setTab("playlist")}
-            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-xs md:text-sm font-bold transition-all flex items-center justify-center gap-1 md:gap-1.5 ${
+            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-sm font-bold transition-all flex items-center justify-center gap-0.5 md:gap-1.5 ${
               tab === "playlist"
                 ? "bg-white/60 dark:bg-slate-700/70 text-indigo-600 dark:text-indigo-400 shadow-sm"
                 : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             }`}>
-            {Icons.playlist} 播放列表
+            {Icons.playlist} 列表
             {playlist.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-[10px] rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-bold tabular-nums">
+              <span className="px-1 py-0.5 text-[10px] rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 font-bold tabular-nums">
                 {playlist.length}
+              </span>
+            )}
+          </button>
+          <button type="button" onClick={() => setTab("search")}
+            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-sm font-bold transition-all flex items-center justify-center gap-0.5 md:gap-1.5 ${
+              tab === "search"
+                ? "bg-white/60 dark:bg-slate-700/70 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+            }`}>
+            {Icons.search} 搜索
+          </button>
+          <button type="button" onClick={() => setTab("favorites")}
+            className={`flex-1 py-2 md:py-2.5 rounded-lg md:rounded-xl text-[10px] md:text-sm font-bold transition-all flex items-center justify-center gap-0.5 md:gap-1.5 ${
+              tab === "favorites"
+                ? "bg-white/60 dark:bg-slate-700/70 text-indigo-600 dark:text-indigo-400 shadow-sm"
+                : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+            }`}>
+            {Icons.heart} 收藏
+            {favorites.length > 0 && (
+              <span className="px-1 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-600 dark:text-rose-300 font-bold tabular-nums">
+                {favorites.length}
               </span>
             )}
           </button>
@@ -350,50 +509,118 @@ export default function MusicPage() {
             <MusicCard>
               <div className="space-y-1">
                 {playlist.map((song, i) => (
-                  <button
+                  <SongRow
                     key={song.id}
-                    type="button"
-                    onClick={() => playSong(i)}
-                    className={`w-full flex items-center gap-2 md:gap-3 px-2 py-2 md:px-3 md:py-3 rounded-lg md:rounded-xl transition-all duration-300 text-left group ${
-                      i === currentIndex
-                        ? "bg-indigo-500/10 dark:bg-indigo-500/20 shadow-sm"
-                        : "hover:bg-white/40 dark:hover:bg-slate-700/40 hover:shadow-sm hover:scale-[1.005]"
-                    }`}
-                  >
-                    {/* Index */}
-                    <div className="w-5 md:w-6 text-center shrink-0">
-                      {i === currentIndex && isPlaying ? (
-                        <div className="flex items-end justify-center gap-[2px] h-4">
-                          {[0, 1, 2].map((j) => (
-                            <div key={j} className="w-1 bg-indigo-500 rounded-t-sm animate-pulse" style={{ height: `${6 + j * 4}px`, animationDelay: `${j * 150}ms` }} />
-                          ))}
-                        </div>
-                      ) : (
-                        <span className={`text-[10px] md:text-xs font-bold tabular-nums ${i === currentIndex ? "text-indigo-500" : "text-slate-600 dark:text-slate-300 group-hover:text-slate-800 dark:group-hover:text-white"}`}>
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
-                      )}
-                    </div>
-                    {/* Cover */}
-                    <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg overflow-hidden shrink-0 shadow-sm">
-                      <img src={song.cover} alt="" className="w-full h-full object-cover" />
-                    </div>
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <div className={`text-xs md:text-sm font-bold truncate ${i === currentIndex ? "text-indigo-600 dark:text-indigo-300" : "text-slate-800 dark:text-slate-100"}`}>
-                        {song.title}
-                      </div>
-                      <div className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{song.artist}</div>
-                    </div>
-                    {/* Play indicator */}
-                    {i === currentIndex && (
-                      <div className="text-indigo-500 shrink-0">
-                        {isPlaying ? Icons.pause : Icons.play}
-                      </div>
-                    )}
-                  </button>
+                    song={song}
+                    index={i}
+                    isCurrent={i === currentIndex}
+                    isPlaying={isPlaying}
+                    isFav={isFavorite(song.id)}
+                    onPlay={() => playSong(i)}
+                    onToggleFav={() => toggleFavorite(song)}
+                  />
                 ))}
               </div>
+              {playlist.length === 0 && (
+                <div className="py-12 text-center text-sm text-slate-500">播放列表为空</div>
+              )}
+            </MusicCard>
+          </motion.div>
+        )}
+
+        {tab === "search" && (
+          <motion.div key="search" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+            <MusicCard>
+              <form onSubmit={doSearch} className="flex gap-2">
+                <div className="flex-1 relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">{Icons.search}</span>
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="搜索歌曲、歌手…"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white/60 dark:bg-slate-700/50 border border-white/50 dark:border-white/10 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-indigo-400/50"
+                  />
+                </div>
+                <button type="submit" disabled={searching || !searchQuery.trim()}
+                  className="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-500 text-white text-sm font-bold hover:bg-indigo-600 disabled:opacity-40 transition-colors">
+                  {searching ? "搜索中…" : "搜索"}
+                </button>
+              </form>
+
+              <div className="mt-4">
+                {searchError && (
+                  <div className="py-8 text-center text-sm text-red-500">{searchError}</div>
+                )}
+                {!searchError && !searched && (
+                  <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                    输入关键词搜索全网歌曲，可点播或收藏到本地
+                  </div>
+                )}
+                {!searchError && searched && !searching && searchResults.length === 0 && (
+                  <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">没有找到相关歌曲，换个关键词试试</div>
+                )}
+                <div className="space-y-1">
+                  {searchResults.map((song) => (
+                    <SongRow
+                      key={song.id}
+                      song={song}
+                      isCurrent={currentSong?.id === song.id}
+                      isPlaying={isPlaying}
+                      isFav={isFavorite(song.id)}
+                      onPlay={() => playSearchSong(song)}
+                      onToggleFav={() => toggleFavorite(song)}
+                      showIndex={false}
+                    />
+                  ))}
+                </div>
+                {searchResults.length > 0 && (
+                  <p className="mt-3 text-[10px] text-slate-400 text-center">
+                    音源：网易云音乐{searchSource} · 播放链接实时解析，部分歌曲可能需要会员
+                  </p>
+                )}
+              </div>
+            </MusicCard>
+          </motion.div>
+        )}
+
+        {tab === "favorites" && (
+          <motion.div key="favorites" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+            <MusicCard>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-sm font-bold text-slate-800 dark:text-white">
+                  我的收藏 <span className="text-xs font-normal text-slate-500">（{favorites.length} 首）</span>
+                </div>
+                {favorites.length > 0 && (
+                  <button type="button" onClick={playFavoriteList}
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-bold hover:bg-indigo-600 transition-colors">
+                    {Icons.playAll} 播放全部
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1">
+                {favorites.map((song, i) => (
+                  <SongRow
+                    key={song.id}
+                    song={song}
+                    index={i}
+                    isCurrent={currentSong?.id === song.id}
+                    isPlaying={isPlaying}
+                    isFav
+                    onPlay={() => playSearchSong(song)}
+                    onToggleFav={() => removeFavorite(song.id)}
+                    onRemove={() => removeFavorite(song.id)}
+                  />
+                ))}
+              </div>
+              {favorites.length === 0 && (
+                <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                  还没有收藏歌曲，去“搜索”标签找几首喜欢的吧
+                </div>
+              )}
+              {favorites.length > 0 && (
+                <p className="mt-3 text-[10px] text-slate-400 text-center">收藏保存在当前浏览器，清除浏览器数据会丢失</p>
+              )}
             </MusicCard>
           </motion.div>
         )}
