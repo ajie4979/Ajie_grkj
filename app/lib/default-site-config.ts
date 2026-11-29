@@ -8,6 +8,7 @@ export const DEFAULT_SITE_CONFIGS: {
   description: string;
 }[] = [
   { key: "title", value: "My Blog", description: "网站标题" },
+  { key: "buildDate", value: "2026-11-28T00:00:00", description: "站点上线时间（页脚运行天数从这里算）" },
   { key: "url", value: "https://example.com/", description: "网站地址" },
   { key: "authorName", value: "Admin", description: "作者名" },
   { key: "bio", value: "欢迎来到我的博客", description: "个人简介" },

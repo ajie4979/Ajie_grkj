@@ -204,7 +204,7 @@ export default function Navbar() {
             {pathname === "/" ? (
               <div
                 onClick={handleLogoClick}
-                className={`flex items-center space-x-0.5 select-none cursor-pointer ${easterEgg ? "animate-[spin_0.5s_ease-in-out_3]" : ""}`}
+                className={`flex items-center space-x-0.5 select-none cursor-pointer shrink-0 whitespace-nowrap ${easterEgg ? "animate-[spin_0.5s_ease-in-out_3]" : ""}`}
                 style={easterEgg ? { animation: "spin 0.5s ease-in-out 6, rainbow 3s linear" } : undefined}
               >
                 <span className={`text-xl font-bold tracking-tight ${easterEgg ? "text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-blue-500 to-purple-500" : "text-slate-800 dark:text-white"}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>
@@ -221,7 +221,7 @@ export default function Navbar() {
               <Link
                 href="/"
                 onClick={handleLogoClick}
-                className={`flex items-center space-x-0.5 select-none ${easterEgg ? "animate-[spin_0.5s_ease-in-out_3]" : ""}`}
+                className={`flex items-center space-x-0.5 select-none shrink-0 whitespace-nowrap ${easterEgg ? "animate-[spin_0.5s_ease-in-out_3]" : ""}`}
                 style={easterEgg ? { animation: "spin 0.5s ease-in-out 6, rainbow 3s linear" } : undefined}
               >
                 <span className={`text-xl font-bold tracking-tight ${easterEgg ? "text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-blue-500 to-purple-500" : "text-slate-800 dark:text-white"}`} style={{ fontFamily: "'Noto Serif SC', serif" }}>
