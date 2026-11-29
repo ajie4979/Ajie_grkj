@@ -17,8 +17,6 @@ UPDATE SiteConfig SET value='' WHERE `key`='photoWallImage';
 UPDATE SiteConfig SET value='' WHERE `key`='social_github';
 UPDATE SiteConfig SET value='' WHERE `key`='social_bilibili';
 UPDATE SiteConfig SET value='' WHERE `key`='social_email';
-UPDATE SiteConfig SET value='' WHERE `key`='icp_name';
-UPDATE SiteConfig SET value='' WHERE `key`='icp_link';
 
 UPDATE user SET avatar='' WHERE username='admin';
 

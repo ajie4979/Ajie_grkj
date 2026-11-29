@@ -62,8 +62,7 @@ export default function SiteDashboard() {
           </span>
         </div>
 
-        {/* 备案号已隐藏，保留代码方便以后恢复 */}
-        {/*
+        {/* 备案号：站点配置里填写后显示（普通 ICP + 萌 ICP） */}
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-center md:justify-end">
           {icpName && (
             <a
@@ -86,7 +85,6 @@ export default function SiteDashboard() {
             </a>
           )}
         </div>
-        */}
       </div>
     </div>
   );

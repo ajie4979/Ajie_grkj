@@ -18,8 +18,6 @@ INSERT INTO SiteConfig (`key`,value,description) VALUES ('photoWallImage','https
 INSERT INTO SiteConfig (`key`,value,description) VALUES ('social_github','https://github.com/ajie4979','GitHub链接') ON CONFLICT(`key`) DO UPDATE SET value=excluded.value, description=excluded.description;
 INSERT INTO SiteConfig (`key`,value,description) VALUES ('social_bilibili','https://space.bilibili.com','Bilibili链接') ON CONFLICT(`key`) DO UPDATE SET value=excluded.value, description=excluded.description;
 INSERT INTO SiteConfig (`key`,value,description) VALUES ('social_email','hello@example.com','邮箱地址') ON CONFLICT(`key`) DO UPDATE SET value=excluded.value, description=excluded.description;
-INSERT INTO SiteConfig (`key`,value,description) VALUES ('icp_name','示例备案号','ICP备案号') ON CONFLICT(`key`) DO UPDATE SET value=excluded.value, description=excluded.description;
-INSERT INTO SiteConfig (`key`,value,description) VALUES ('icp_link','https://beian.miit.gov.cn/','ICP备案链接') ON CONFLICT(`key`) DO UPDATE SET value=excluded.value, description=excluded.description;
 -- admin 头像
 UPDATE user SET avatar='https://www.ajcd.cc.cd/images/2.webp' WHERE username='admin';
 
@@ -182,8 +180,8 @@ INSERT INTO Music (id,title,artist,cover,src,lrc,type,sort) VALUES (9003,'【示
 -- 小说书城（真实可阅读的示例 epub）
 INSERT INTO book_category (id,name,slug,description,sort) VALUES (9001,'【示例】文学','demo-literature','示例分类',10);
 INSERT INTO book_category (id,name,slug,description,sort) VALUES (9002,'【示例】随笔','demo-essays','示例分类',9);
-INSERT INTO book (id,title,author,cover,description,file_url,format,file_size,category_id,sort,views,chapter_count) VALUES (9001,'【示例】星光下的旅人','示例作者','https://www.ajcd.cc.cd/images/39.webp','一个关于旅行与相遇的示例故事，用于演示阅读器。','https://img.ajcd.cc.cd/demo/demo-novel.epub','epub',3320,9001,-8991,9101,3);
-INSERT INTO book (id,title,author,cover,description,file_url,format,file_size,category_id,sort,views,chapter_count) VALUES (9002,'【示例】生活的碎片','示例作者','https://www.ajcd.cc.cd/images/60.webp','几篇示例短文，用来演示 epub 阅读效果。','https://img.ajcd.cc.cd/demo/demo-essay.epub','epub',3119,9002,-8992,9102,3);
+INSERT INTO book (id,title,author,cover,description,file_url,format,file_size,category_id,sort,views,chapter_count) VALUES (9001,'【示例】星光下的旅人','示例作者','https://www.ajcd.cc.cd/images/39.webp','一个关于旅行与相遇的示例故事，用于演示阅读器。','https://img.ajcd.cc.cd/demo/demo-novel.epub','epub',3320,9001,9,128,3);
+INSERT INTO book (id,title,author,cover,description,file_url,format,file_size,category_id,sort,views,chapter_count) VALUES (9002,'【示例】生活的碎片','示例作者','https://www.ajcd.cc.cd/images/60.webp','几篇示例短文，用来演示 epub 阅读效果。','https://img.ajcd.cc.cd/demo/demo-essay.epub','epub',3119,9002,8,96,3);
 INSERT INTO book_chapter (id,book_id,title,href,"order") VALUES (9001,9001,'第一章 启程','OEBPS/chapter1.xhtml',1);
 INSERT INTO book_chapter (id,book_id,title,href,"order") VALUES (9002,9001,'第二章 沿途','OEBPS/chapter2.xhtml',2);
 INSERT INTO book_chapter (id,book_id,title,href,"order") VALUES (9003,9001,'第三章 抵达','OEBPS/chapter3.xhtml',3);

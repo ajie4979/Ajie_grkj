@@ -53,8 +53,6 @@ config_rows = [
     ("social_github", "https://github.com/ajie4979", "GitHub链接"),
     ("social_bilibili", "https://space.bilibili.com", "Bilibili链接"),
     ("social_email", "hello@example.com", "邮箱地址"),
-    ("icp_name", "示例备案号", "ICP备案号"),
-    ("icp_link", "https://beian.miit.gov.cn/", "ICP备案链接"),
 ]
 for k, v, desc in config_rows:
     seed.append(f"INSERT INTO SiteConfig (`key`,value,description) VALUES ({q(k)},{q(v)},{q(desc)}) "
@@ -67,7 +65,6 @@ orig = {
     "themeColors": '["#a18cd1","#fbc2eb","#a1c4fd","#c2e9fb"]',
     "bgImages": "[]", "defaultPostCover": "", "photoWallImage": "",
     "social_github": "", "social_bilibili": "", "social_email": "",
-    "icp_name": "", "icp_link": "",
 }
 for k, v in orig.items():
     clear.append(f"UPDATE SiteConfig SET value={q(v)} WHERE `key`={q(k)};")
