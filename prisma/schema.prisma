@@ -95,6 +95,22 @@ model GitHubUser {
   chatterComments ChatterComment[]
 }
 
+/// 音乐收藏：站点公开歌单，所有人可读可播，登录用户可编辑
+model MusicFavorite {
+  id         Int      @id @default(autoincrement())
+  song_id    String   @unique
+  title      String   @default("")
+  artist     String   @default("")
+  cover      String   @default("")
+  url_id     String   @default("")
+  lyric_id   String   @default("")
+  added_by   Int?     /// 最后编辑者的 GitHub 用户 id
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+
+  @@map("music_favorite")
+}
+
 model Comment {
   id                Int      @id @default(autoincrement())
   post_id           Int

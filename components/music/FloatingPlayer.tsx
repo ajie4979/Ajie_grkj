@@ -25,12 +25,6 @@ export default function FloatingPlayer() {
     togglePlay, nextSong, prevSong, setVolume, toggleMute, togglePlayMode, playSong,
   } = useMusic();
 
-  const handleDownload = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (currentSong?.type === "local" && currentSong.dbId) {
-      window.open(`/api/music/download/${currentSong.dbId}`, "_blank");
-    }
-  };
   const [expanded, setExpanded] = useState(false);
   const [showPlaylist, setShowPlaylist] = useState(false);
   const [playlistUp, setPlaylistUp] = useState(false);
@@ -126,14 +120,6 @@ export default function FloatingPlayer() {
               className="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-500 hover:bg-white/40 dark:hover:bg-slate-700/50 transition-colors shrink-0">
               <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
             </button>
-
-            {/* Download - only for local music */}
-            {currentSong?.type === "local" && currentSong.dbId && (
-              <button type="button" onClick={handleDownload} title="下载"
-                className="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-500 hover:bg-white/40 dark:hover:bg-slate-700/50 transition-colors shrink-0">
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              </button>
-            )}
 
             {/* Play mode */}
             <button type="button" onClick={togglePlayMode} title={modeIcons[playMode].label}

@@ -153,25 +153,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(songs);
     }
 
-    // 默认：合并两者（如果有网易云配置）
-    let neteaseSongs: SongData[] = [];
-    let localSongs: SongData[] = [];
-
-    // 获取本地音乐
-    localSongs = await getLocalSongs();
-
-    // 如果有网易云配置，也获取网易云音乐
-    if (playlistId || songIds) {
-      try {
-        neteaseSongs = await getNeteaseSongs(playlistId, songIds);
-      } catch (e) {
-        console.error("Netease fetch error:", e);
-      }
+    // 默认：只返回在线音源（本地 MP3 上传功能已下线，不再混入播放列表）
+    if (!playlistId && !songIds) {
+      return NextResponse.json([]);
     }
-
-    // 合并：本地音乐在前，网易云在后
-    const allSongs = [...localSongs, ...neteaseSongs];
-    return NextResponse.json(allSongs);
+    try {
+      const songs = await getNeteaseSongs(playlistId, songIds);
+      return NextResponse.json(songs);
+    } catch (e) {
+      console.error("Netease fetch error:", e);
+      return NextResponse.json([]);
+    }
   } catch (err) {
     console.error("Music API error:", err);
     return NextResponse.json(

@@ -94,13 +94,6 @@ export default function CloudPlayer() {
     e.stopPropagation();
     nextSong();
   };
-  const safeDownload = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (currentSong?.type === "local" && currentSong.dbId) {
-      window.open(`/api/music/download/${currentSong.dbId}`, "_blank");
-    }
-  };
   const safeHandleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     e.stopPropagation();
     handleSeek(Number(e.target.value));
@@ -180,11 +173,6 @@ export default function CloudPlayer() {
             <button type="button" onClick={safeNextSong} title="下一首" className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors relative z-20">
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" /></svg>
             </button>
-            {currentSong?.type === "local" && currentSong.dbId && (
-              <button type="button" onClick={safeDownload} title="下载" className="text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors relative z-20">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-              </button>
-            )}
           </div>
         </div>
       </div>

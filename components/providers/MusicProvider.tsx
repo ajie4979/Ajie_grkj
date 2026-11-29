@@ -33,6 +33,31 @@ type PlayMode = "loop" | "single" | "random";
 type SongType = "netease" | "local";
 /** 播放源：收藏为主，远程歌单作为发现新歌的补充 */
 type PlaySource = "favorites" | "remote";
+type AuthState = "checking" | "logged-in" | "logged-out";
+type SyncStatus = "local" | "syncing" | "synced" | "error";
+type GitHubUser = { id: number; login: string; avatar: string };
+
+/** 把收藏写入 D1（token 从调用方传入，避免 effect 闭包里重复读取） */
+async function saveCloudFavorites(songs: Song[], token: string) {
+  const res = await fetch("/api/music/favorites", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      songs: songs.map((s) => ({
+        id: s.id,
+        title: s.title,
+        artist: s.artist,
+        cover: s.cover,
+        url_id: s.url_id || s.id,
+        lyric_id: s.lyric_id || s.id,
+      })),
+    }),
+  });
+  if (!res.ok) throw new Error("保存收藏失败");
+}
 
 export interface Song {
   id: string;
@@ -72,13 +97,21 @@ interface MusicContextType {
   /** 切到远程歌单（发现新歌），会覆盖当前播放列表 */
   loadRemotePlaylist: () => Promise<void>;
   playSource: PlaySource;
-  // 收藏
+  // 收藏（跨设备：登录后存 D1，未登录降级 localStorage）
   favorites: Song[];
   isFavorite: (id: string) => boolean;
   toggleFavorite: (song: Song) => void;
   removeFavorite: (id: string) => void;
   playFavoriteList: () => void;
   playSearchSong: (song: Song) => void;
+  // 账号与同步状态
+  authState: AuthState;
+  githubUser: GitHubUser | null;
+  syncStatus: SyncStatus;
+  loginGithub: () => void;
+  logoutGithub: () => void;
+  /** 手动重新从云端拉取收藏（换设备时用） */
+  pullCloudFavorites: () => Promise<void>;
   togglePlay: () => void;
   nextSong: () => void;
   prevSong: () => void;
@@ -108,6 +141,13 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<Song[]>([]);
   const favoritesHydrated = useRef(false);
   const favoritesRef = useRef<Song[]>([]);
+  const [authState, setAuthState] = useState<AuthState>("checking");
+  const [githubUser, setGithubUser] = useState<GitHubUser | null>(null);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
+  // 云端同步节流计时器，避免连续点红心时高频写库
+  const cloudSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 标记"刚从云端拉取"这一轮不需要回写，避免拉取触发的 setFavorites 反向覆盖云端
+  const skipNextCloudPush = useRef(false);
   const [playSource, setPlaySource] = useState<PlaySource>("favorites");
   const playSourceRef = useRef<PlaySource>("favorites");
   useEffect(() => { playSourceRef.current = playSource; }, [playSource]);
@@ -130,40 +170,118 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refreshSaying(); }, [refreshSaying]);
 
-  // 收藏：初始化从 localStorage 读取；若有收藏则直接作为主播放列表
-  useEffect(() => {
-    let saved: Song[] = [];
-    try {
-      const raw = localStorage.getItem(FAVORITES_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          saved = parsed
-            .filter((s) => s && s.id && s.src)
-            .map((s) => ({ ...s, lyrics: [] }));
-          setFavorites(saved);
-        }
-      }
-    } catch { /* ignore corrupt data */ }
-    favoritesHydrated.current = true;
-    favoritesRef.current = saved;
-
-    // 收藏是主播放索引：有收藏就以收藏为初始列表，不再拉远程歌单
-    if (saved.length > 0) {
-      playlistRef.current = saved;
-      setPlaylist(saved);
+  // 把收藏应用为播放列表（收藏是主播放索引）
+  const applyFavorites = useCallback((list: Song[]) => {
+    favoritesRef.current = list;
+    setFavorites(list);
+    if (list.length > 0) {
+      playlistRef.current = list;
+      setPlaylist(list);
       setPlaySource("favorites");
       setIsLoading(false);
     }
   }, []);
 
+  // 初始化：① 先读本地缓存即时展示 ② 拉公开收藏歌单 ③ 探测 GitHub 登录态
+  useEffect(() => {
+    let cancelled = false;
+
+    // ① 本地缓存（离线可用；登录后会被云端覆盖）
+    try {
+      const raw = localStorage.getItem(FAVORITES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const cached = parsed
+            .filter((s: any) => s && s.id && s.src)
+            .map((s: any) => ({ ...s, lyrics: [] }));
+          if (cached.length > 0) {
+            favoritesRef.current = cached;
+            setFavorites(cached);
+            playlistRef.current = cached;
+            setPlaylist(cached);
+            setPlaySource("favorites");
+            setIsLoading(false);
+          }
+        }
+      }
+    } catch { /* ignore corrupt data */ }
+    favoritesHydrated.current = true;
+
+    // ② 公开收藏歌单：所有人都拉得到
+    fetch("/api/music/favorites", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        if (cancelled) return;
+        const cloud: Song[] = Array.isArray(data?.songs) ? data.songs : [];
+        // 云端为准：访客本地的临时改动被云端正确状态覆盖
+        skipNextCloudPush.current = true;
+        applyFavorites(cloud);
+        if (cloud.length === 0) setIsLoading(false);
+        setSyncStatus("synced");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSyncStatus("local");
+        setIsLoading(false);
+      });
+
+    // ③ 探测 GitHub 登录态（只决定"能否编辑"，不影响读取/播放）
+    try {
+      const token = localStorage.getItem("github_token");
+      if (!token) {
+        setAuthState("logged-out");
+        return () => { cancelled = true; };
+      }
+      fetch("/api/auth/github/me", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((me) => {
+          if (cancelled) return;
+          setGithubUser({ id: me.id, login: me.login, avatar: me.avatar });
+          setAuthState("logged-in");
+        })
+        .catch(() => {
+          if (cancelled) return;
+          localStorage.removeItem("github_token");
+          localStorage.removeItem("github_user");
+          setAuthState("logged-out");
+        });
+    } catch {
+      setAuthState("logged-out");
+    }
+
+    return () => { cancelled = true; };
+  }, [applyFavorites]);
+
+  // 收藏变化：写本地缓存；登录态下节流推送到 D1（访客只留本地，不写库）
   useEffect(() => {
     favoritesRef.current = favorites;
     if (!favoritesHydrated.current) return;
     try {
       localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
     } catch { /* storage full / disabled */ }
-  }, [favorites]);
+
+    if (authState !== "logged-in") return;
+    if (skipNextCloudPush.current) {
+      skipNextCloudPush.current = false;
+      return;
+    }
+    if (cloudSyncTimer.current) clearTimeout(cloudSyncTimer.current);
+    setSyncStatus("syncing");
+    cloudSyncTimer.current = setTimeout(() => {
+      const token = localStorage.getItem("github_token");
+      if (!token) return;
+      saveCloudFavorites(favorites, token)
+        .then(() => setSyncStatus("synced"))
+        .catch(() => setSyncStatus("error"));
+    }, 600);
+    return () => {
+      if (cloudSyncTimer.current) clearTimeout(cloudSyncTimer.current);
+    };
+  }, [favorites, authState]);
 
   // 实际的拉取逻辑：被初次 mount / refreshPlaylist / 进入 /music 路由 三处复用
   const fetchMusicData = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
@@ -266,6 +384,38 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     await fetchMusicData({ force: true });
   }, [fetchMusicData]);
   const refreshPlaylist = loadRemotePlaylist;
+
+  // ── 账号与同步 ──
+  const loginGithub = useCallback(() => {
+    sessionStorage.setItem("github_redirect", window.location.pathname);
+    window.location.href = "/api/auth/github/login";
+  }, []);
+
+  const logoutGithub = useCallback(() => {
+    localStorage.removeItem("github_token");
+    localStorage.removeItem("github_user");
+    setGithubUser(null);
+    setAuthState("logged-out");
+    setSyncStatus("local");
+    // 访客的本地改动不写库，重新拉云端恢复正确状态
+    fetch("/api/music/favorites", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        const cloud: Song[] = Array.isArray(data?.songs) ? data.songs : [];
+        skipNextCloudPush.current = true;
+        applyFavorites(cloud);
+      })
+      .catch(() => {});
+  }, [applyFavorites]);
+
+  const pullCloudFavorites = useCallback(async () => {
+    const res = await fetch("/api/music/favorites", { cache: "no-store" });
+    if (!res.ok) throw new Error("拉取收藏失败");
+    const data = await res.json();
+    const cloud: Song[] = Array.isArray(data?.songs) ? data.songs : [];
+    skipNextCloudPush.current = true;
+    applyFavorites(cloud);
+  }, [applyFavorites]);
 
   // ── 收藏 ──
   const isFavorite = useCallback(
@@ -455,6 +605,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         currentLyric, allLyrics: lyrics, isLoading,
         volume, isMuted, playMode, saying, refreshSaying, refreshPlaylist, loadRemotePlaylist, playSource,
         favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
+        authState, githubUser, syncStatus, loginGithub, logoutGithub, pullCloudFavorites,
         togglePlay, nextSong, prevSong, handleSeek, playSong,
         setVolume, toggleMute, togglePlayMode,
       }}
