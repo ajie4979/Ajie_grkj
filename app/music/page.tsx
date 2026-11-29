@@ -11,6 +11,18 @@ const formatTime = (s: number) => {
   return `${m}:${sec.toString().padStart(2, "0")}`;
 };
 
+// 收藏为空时的占位歌曲：让整个界面照常渲染，访客可直接搜索听歌
+const EMPTY_SONG: Song = {
+  id: "",
+  title: "还没有播放的歌曲",
+  artist: "切到「搜索」找一首喜欢的歌吧",
+  cover: "",
+  src: "",
+  lrcUrl: "",
+  lyrics: [],
+  type: "netease",
+};
+
 // SVG Icons
 const Icons = {
   prev: <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" /></svg>,
@@ -281,25 +293,15 @@ export default function MusicPage() {
   }, [activeLyricIndex]);
 
   const volumeIcon = isMuted ? Icons.volumeMute : volume > 0.5 ? Icons.volumeHigh : Icons.volumeLow;
+  // 空收藏时用占位歌曲渲染完整界面，访客照样可以搜索、点播
+  const song = currentSong ?? EMPTY_SONG;
 
-  if (isLoading) {
+  if (isLoading && !currentSong) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-6 md:py-12">
         <MusicCard>
           <div className="flex items-center justify-center h-40 md:h-64">
             <div className="text-sm md:text-base text-slate-600 dark:text-slate-300 animate-pulse font-medium">连接音乐云端中...</div>
-          </div>
-        </MusicCard>
-      </div>
-    );
-  }
-
-  if (!currentSong) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-6 md:py-12">
-        <MusicCard>
-          <div className="flex items-center justify-center h-40 md:h-64">
-            <div className="text-sm md:text-base text-slate-600 dark:text-slate-300 font-medium">暂无音乐，请在 siteConfig 中配置 cloudMusicIds</div>
           </div>
         </MusicCard>
       </div>
@@ -317,7 +319,7 @@ export default function MusicPage() {
       <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
         <div
           className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full blur-[120px] opacity-20"
-          style={{ backgroundImage: `url(${currentSong.cover})`, backgroundSize: "cover", backgroundPosition: "center" }}
+          style={{ backgroundImage: song.cover ? `url(${song.cover})` : "linear-gradient(135deg,#818cf8,#c084fc)", backgroundSize: "cover", backgroundPosition: "center" }}
         />
       </div>
 
@@ -335,7 +337,13 @@ export default function MusicPage() {
                 className="w-[72px] h-[72px] md:w-24 md:h-24 rounded-full overflow-hidden shadow-inner"
                 style={{ animation: isPlaying ? "spin 8s linear infinite" : "none" }}
               >
-                <img src={currentSong.cover} alt="" className="w-full h-full object-cover" />
+                {song.cover ? (
+                  <img src={song.cover} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-indigo-400/60 to-purple-500/60">
+                    <span className="text-3xl text-white/80">♪</span>
+                  </div>
+                )}
               </div>
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white/80 shadow" />
             </div>
@@ -346,8 +354,8 @@ export default function MusicPage() {
 
           {/* Info + Controls */}
           <div className="flex-1 text-center sm:text-left w-full">
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white mb-1 drop-shadow-sm">{currentSong.title}</h1>
-            <p className="text-xs md:text-sm text-slate-700 dark:text-slate-200 font-medium mb-4 md:mb-6">{currentSong.artist}</p>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white mb-1 drop-shadow-sm">{song.title}</h1>
+            <p className="text-xs md:text-sm text-slate-700 dark:text-slate-200 font-medium mb-4 md:mb-6">{song.artist}</p>
 
             {/* Progress */}
             <div className="flex items-center gap-2 md:gap-3 mb-3 md:mb-4">
@@ -384,13 +392,13 @@ export default function MusicPage() {
                 className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
                 {Icons.next}
               </button>
-              <button type="button" onClick={() => guardedToggleFav(currentSong)} title={isFavorite(currentSong.id) ? "取消收藏" : "收藏当前歌曲"}
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors ${
-                  isFavorite(currentSong.id)
+              <button type="button" onClick={() => guardedToggleFav(song)} title={isFavorite(song.id) ? "取消收藏" : "收藏当前歌曲"} disabled={!currentSong}
+                className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                  isFavorite(song.id)
                     ? "text-rose-500 hover:bg-rose-500/10"
                     : "text-slate-700 dark:text-slate-200 hover:text-rose-500 hover:bg-white/30 dark:hover:bg-slate-700/50"
                 }`}>
-                {isFavorite(currentSong.id) ? Icons.heartFilled : Icons.heart}
+                {isFavorite(song.id) ? Icons.heartFilled : Icons.heart}
               </button>
               <div className="flex items-center gap-1 ml-1 md:ml-2">
                 <button type="button" onClick={toggleMute} title={isMuted ? "取消静音" : "静音"}

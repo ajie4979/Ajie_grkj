@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { User, LogOut, LayoutDashboard } from "lucide-react";
 import { useBackground } from "@/components/providers/BackgroundProvider";
 import { useEffects } from "@/components/providers/EffectProvider";
 import { useConfigJson } from "@/components/providers/SiteConfigProvider";
+import { useMusic } from "@/components/providers/MusicProvider";
 import { siteConfig } from "@/siteConfig";
 
 export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { bgImage, bgBlur, setBgImage, setBgBlur } = useBackground();
   const { clickEffect, mouseTrail, seasonalEffect, sparkleEffect, toggleClickEffect, toggleMouseTrail, toggleSeasonalEffect, toggleSparkleEffect } = useEffects();
+  const { authState, githubUser, loginGithub, logoutGithub } = useMusic();
   const images = useConfigJson<string[]>("bgImages", siteConfig.bgImages);
   const currentIndex = images.indexOf(bgImage);
   const [showGrid, setShowGrid] = useState(false);
@@ -28,6 +31,51 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
     <div className="absolute right-0 top-full mt-2 w-72 p-4 shadow-2xl z-50 rounded-2xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-white/50 dark:border-white/10">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-slate-900 dark:text-white">设置</h3>
+      </div>
+
+      {/* GitHub 账号：登录后可管理收藏歌单，后台管理入口仅登录后显示 */}
+      <div className="mb-4 pb-4 border-b border-slate-200/60 dark:border-white/10">
+        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2 block">账号</label>
+        {authState === "logged-in" ? (
+          <>
+            <div className="flex items-center gap-2 mb-2.5">
+              {githubUser?.avatar ? (
+                <img src={githubUser.avatar} alt="" className="w-6 h-6 rounded-full shrink-0" />
+              ) : (
+                <User className="w-5 h-5 text-slate-500 shrink-0" />
+              )}
+              <span className="text-xs font-medium text-slate-800 dark:text-slate-100 truncate">
+                {githubUser?.login || "已登录"}
+              </span>
+              <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold shrink-0">已登录</span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => { onClose(); window.location.href = "/api/auth/github/login?state=admin"; }}
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-bold transition-colors"
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" /> 后台管理
+              </button>
+              <button
+                type="button"
+                onClick={() => { logoutGithub(); onClose(); }}
+                className="flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-white/50 dark:bg-slate-800/50 hover:bg-white/80 dark:hover:bg-slate-700/60 text-slate-600 dark:text-slate-300 text-xs font-bold transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" /> 退出
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { onClose(); loginGithub(); }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold transition-colors"
+          >
+            <User className="w-4 h-4" /> 登录 GitHub 账号
+          </button>
+        )}
+        <p className="mt-2 text-[10px] text-slate-400 leading-relaxed">登录后可以管理站点收藏歌单；未登录也能搜索和听歌。</p>
       </div>
 
       {/* 背景图片选择 */}
