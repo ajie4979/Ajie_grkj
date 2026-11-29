@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { searchSongs, searchSongsFallback, type NeteaseSong } from "@/app/lib/netease";
+import { searchSongs, searchSongsFallback, enrichWithDetails, type NeteaseSong } from "@/app/lib/netease";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -20,14 +20,18 @@ export async function GET(req: NextRequest) {
   let songs: NeteaseSong[] = [];
   let source = "netease";
 
+  const safeLimit = Number.isFinite(limit) ? limit : 20;
   try {
-    songs = await searchSongs(keyword, Number.isFinite(limit) ? limit : 20);
+    songs = await searchSongs(keyword, safeLimit);
+    // 搜索接口只返回 picId，用 song/detail 批量补全封面
+    songs = await enrichWithDetails(songs);
   } catch (err) {
     console.error("Netease search failed, trying fallback:", err);
   }
 
   if (songs.length === 0) {
-    songs = await searchSongsFallback(keyword, Number.isFinite(limit) ? limit : 20);
+    songs = await searchSongsFallback(keyword, safeLimit);
+    if (songs.length > 0) songs = await enrichWithDetails(songs);
     source = "gdstudio";
   }
 

@@ -3,7 +3,9 @@
  *
  * 说明：
  * - 只走 music.163.com/api 下的公开接口，不需要登录 cookie
- * - 返回音频链接是 http:// 且带时效参数，统一转成 https:// 以适配 HTTPS 站点
+ * - 音频链接是 http:// 且带时效参数，统一转 https:// 以适配 HTTPS 站点
+ * - 取链采用「官方 API + gdstudio」双链路竞速：CF 出口 IP 可能被官方风控，
+ *   任一链路先返回有效链接即用，避免单点失效
  * - 所有请求都带超时控制，避免 Worker 被慢请求拖死
  */
 
@@ -47,6 +49,12 @@ export function toHttps(url: string): string {
   return url ? url.replace(/^http:\/\//i, "https://") : "";
 }
 
+function isValidAudioUrl(url: string): boolean {
+  if (!url) return false;
+  if (BAD_URL_PATTERNS.some((p) => url.includes(p))) return false;
+  return /^https?:\/\//i.test(url);
+}
+
 export interface NeteaseSong {
   id: string;
   title: string;
@@ -57,7 +65,7 @@ export interface NeteaseSong {
   duration: number;
 }
 
-/** 搜索单曲 */
+/** 搜索单曲（注意：搜索接口只给 picId，封面需再用 song/detail 补全） */
 export async function searchSongs(keyword: string, limit = 20): Promise<NeteaseSong[]> {
   const data = await requestJson("/search/get", {
     s: keyword,
@@ -75,44 +83,38 @@ export async function searchSongs(keyword: string, limit = 20): Promise<NeteaseS
     artist: Array.isArray(s.artists)
       ? s.artists.map((a: any) => a.name).filter(Boolean).join(", ")
       : String(s?.artists?.[0]?.name || s?.album?.artist?.name || "未知歌手"),
-    cover: toHttps(String(s?.album?.picUrl || "")),
+    cover: "", // 搜索结果无 picUrl，由 enrichWithDetails 补全
     url_id: String(s.id),
     lyric_id: String(s.id),
     duration: Number(s.duration || 0),
   }));
 }
 
-/** 取音频直链（真实可播放的 mp3） */
-export async function getSongUrl(songId: string, br = 320000): Promise<string> {
-  if (!/^\d+$/.test(songId)) return "";
-  const data = await requestJson("/song/enhance/player/url", {
-    id: songId,
-    ids: `[${songId}]`,
-    br,
-  });
+/** 用 song/detail 批量补全封面（官方 detail 接口带完整 picUrl） */
+export async function enrichWithDetails(songs: NeteaseSong[]): Promise<NeteaseSong[]> {
+  if (songs.length === 0) return songs;
+  const ids = songs.map((s) => s.id).filter((id) => /^\d+$/.test(id));
+  if (ids.length === 0) return songs;
 
-  const item = data?.data?.[0];
-  const url = String(item?.url || "");
-  if (!url) return "";
-  if (BAD_URL_PATTERNS.some((p) => url.includes(p))) return "";
-  return toHttps(url);
+  try {
+    // 分批，避免 URL 过长
+    const coverMap = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += 40) {
+      const batch = ids.slice(i, i + 40);
+      const data = await requestJson("/song/detail", { ids: `[${batch.join(",")}]` }, 9000);
+      const details = Array.isArray(data?.songs) ? data.songs : [];
+      for (const s of details) {
+        const picUrl = String(s?.album?.picUrl || "");
+        if (picUrl) coverMap.set(String(s.id), toHttps(picUrl));
+      }
+    }
+    return songs.map((s) => ({ ...s, cover: coverMap.get(s.id) || s.cover }));
+  } catch {
+    return songs;
+  }
 }
 
-/** 取 LRC 歌词 */
-export async function getLyric(songId: string): Promise<string> {
-  if (!/^\d+$/.test(songId)) return "";
-  const data = await requestJson("/song/lyric", {
-    id: songId,
-    lv: 1,
-    kv: 1,
-    tv: -1,
-  });
-
-  // 无歌词时 lrc 可能只有 {sgc:false,sfy:false}，没有 lyric 字段
-  return String(data?.lrc?.lyric || "");
-}
-
-/** 取歌曲详情（用于收藏列表恢复元数据） */
+/** 取歌曲详情（含封面），用于歌单/收藏恢复元数据 */
 export async function getSongDetail(ids: string[]): Promise<NeteaseSong[]> {
   const valid = ids.filter((id) => /^\d+$/.test(id));
   if (valid.length === 0) return [];
@@ -132,7 +134,87 @@ export async function getSongDetail(ids: string[]): Promise<NeteaseSong[]> {
   }));
 }
 
-/** gdstudio 聚合接口（备份链路，仅支持 netease） */
+/** 链路 A：网易云官方取链 */
+async function getUrlFromOfficial(songId: string, br: number): Promise<string> {
+  const data = await requestJson("/song/enhance/player/url", {
+    id: songId,
+    ids: `[${songId}]`,
+    br,
+  });
+  const url = String(data?.data?.[0]?.url || "");
+  return isValidAudioUrl(url) ? toHttps(url) : "";
+}
+
+/** 链路 B：gdstudio 聚合取链（返回 HTTPS 链接） */
+async function getUrlFromGdstudio(songId: string): Promise<string> {
+  const url = new URL("https://music-api.gdstudio.xyz/api.php");
+  url.searchParams.set("types", "url");
+  url.searchParams.set("source", "netease");
+  url.searchParams.set("id", songId);
+  url.searchParams.set("br", "320");
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 14000);
+  try {
+    const res = await fetch(url.toString(), {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return "";
+    const data = await res.json();
+    const audio = String(data?.url || "");
+    return isValidAudioUrl(audio) ? toHttps(audio) : "";
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * 取音频直链：官方 + gdstudio 双链路竞速，任一返回有效链接即用。
+ * 用 Promise.any 让「空链接」也算失败，继续等另一条链路。
+ */
+export async function getSongUrl(songId: string, br = 320000): Promise<string> {
+  if (!/^\d+$/.test(songId)) return "";
+
+  const rejectOnEmpty = async (p: Promise<string>) => {
+    const url = await p;
+    if (!url) throw new Error("empty url");
+    return url;
+  };
+
+  const raceOnce = async () => {
+    try {
+      return await Promise.any([
+        rejectOnEmpty(getUrlFromOfficial(songId, br)),
+        rejectOnEmpty(getUrlFromGdstudio(songId)),
+      ]);
+    } catch {
+      return "";
+    }
+  };
+
+  // gdstudio 冷启动偶发 503/超时；失败后再试一轮，显著提升成功率
+  const first = await raceOnce();
+  if (first) return first;
+  return await raceOnce();
+}
+
+/** 取 LRC 歌词 */
+export async function getLyric(songId: string): Promise<string> {
+  if (!/^\d+$/.test(songId)) return "";
+  const data = await requestJson("/song/lyric", {
+    id: songId,
+    lv: 1,
+    kv: 1,
+    tv: -1,
+  });
+  // 无歌词时 lrc 可能只有 {sgc:false,sfy:false}，没有 lyric 字段
+  return String(data?.lrc?.lyric || "");
+}
+
+/** gdstudio 搜索（备份链路，仅支持 netease） */
 export async function searchSongsFallback(keyword: string, limit = 20): Promise<NeteaseSong[]> {
   const url = new URL("https://music-api.gdstudio.xyz/api.php");
   url.searchParams.set("types", "search");
@@ -149,11 +231,8 @@ export async function searchSongsFallback(keyword: string, limit = 20): Promise<
     const data = await res.json();
     if (!Array.isArray(data)) return [];
     return data.map((s: any) => {
-      const picId = String(s.pic_id || "");
-      // gdstudio 只给 pic_id，用网易云封面规则拼 300x300
-      const cover = /^\d+$/.test(picId)
-        ? `https://p2.music.126.net/${picId}/${picId}.jpg?param=300y300`
-        : "";
+      // gdstudio 搜索结果不含封面，交由 search route 用 song/detail 补全
+      const cover = "";
       return {
         id: String(s.id),
         title: String(s.name || "未知歌曲"),
@@ -170,3 +249,4 @@ export async function searchSongsFallback(keyword: string, limit = 20): Promise<
     clearTimeout(timer);
   }
 }
+
