@@ -14,6 +14,19 @@ export function middleware(request: NextRequest) {
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()"
   );
+  // 基础 CSP：禁止被嵌套、限制脚本/样式来源到本站内联与静态资源。
+  // 允许 'unsafe-inline' 与 'unsafe-eval' 是因为 Next.js 内联 hydration 脚本、
+  // 前端 three.js/codemirror 等依赖 eval；先以报告型策略落地避免误伤功能。
+  response.headers.set(
+    "Content-Security-Policy",
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; " +
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: http:; " +
+      "style-src 'self' 'unsafe-inline' https:; " +
+      "img-src 'self' data: blob: https: http:; " +
+      "font-src 'self' data: https:; " +
+      "connect-src 'self' https: http: ws: wss:; " +
+      "media-src 'self' blob: https: http:"
+  );
 
   // 生产环境强制 HTTPS
   if (process.env.NODE_ENV === "production") {
@@ -25,35 +38,37 @@ export function middleware(request: NextRequest) {
 
   // ── API 路由缓存策略 ──
   if (url.pathname.startsWith("/api/")) {
-    // 公共只读 API：CDN 缓存 60 秒
-    const publicGetPaths = [
+    // 公共只读列表 API：CDN 缓存 60 秒（必须精确匹配，避免误缓存单条资源或管理接口）
+    const publicGetPaths = new Set([
       "/api/posts",
       "/api/categories",
       "/api/tags",
       "/api/chatters",
       "/api/messages/count",
       "/api/friend-links/public",
-      // 注意: /api/site-config/list 需要认证，不应公开缓存
-      // "/api/site-config/list",
       "/api/albums",
       "/api/projects",
       "/api/bookmarks",
       "/api/music",
-      "/api/dashboard/profile-stats",
-      "/api/visitors/record",
-    ];
+    ]);
+
+    // 注意：以下内容不得公开缓存
+    // - /api/site-config/list、/api/dashboard/*（后台数据，无鉴权缓存会泄露/陈旧）
+    // - /api/visitors/record（仅接受 POST 的写接口）
 
     const isPublicGet =
-      request.method === "GET" &&
-      publicGetPaths.some((p) => url.pathname.startsWith(p));
+      request.method === "GET" && publicGetPaths.has(url.pathname);
 
-    if (isPublicGet) {
+    if (isPublicGet || request.method !== "GET") {
+      // 公共 GET 短缓存；所有写操作（POST/PUT/DELETE）一律 no-store
       response.headers.set(
         "Cache-Control",
-        "public, max-age=60, stale-while-revalidate=30"
+        isPublicGet
+          ? "public, max-age=60, stale-while-revalidate=30"
+          : "no-store, must-revalidate"
       );
-    } else if (request.method === "GET") {
-      // 其他 GET API（如单个资源）：不缓存
+    } else {
+      // 其他 GET API（如单个资源、后台接口）：不缓存
       response.headers.set("Cache-Control", "no-store, must-revalidate");
     }
   }

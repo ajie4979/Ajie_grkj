@@ -1,11 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
 import { SignJWT } from "jose";
-import { createToken } from "@/app/lib/auth";
-
-const SECRET_KEY = new TextEncoder().encode(
-  process.env.SECRET_KEY || "default-secret-key-change-me"
-);
+import { createToken, getSecretKey } from "@/app/lib/auth";
 
 export async function GET(request: Request) {
   try {
@@ -152,7 +148,7 @@ export async function GET(request: Request) {
     })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("72h")
-      .sign(SECRET_KEY);
+      .sign(getSecretKey());
 
     // 5) 重定向
     return NextResponse.redirect(

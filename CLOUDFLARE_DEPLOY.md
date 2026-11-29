@@ -221,7 +221,7 @@ npm run d1:migrate   # 建表（已做过可跳过）
 - `app/api/dashboard/{stats,welcome}/route.ts`：原生 SQL 去掉 PG 专有的 `::timestamp` cast
 - `next.config.ts`：开启 `initOpenNextCloudflareForDev()`，关闭 `next/image` 运行时优化
 - `wrangler.jsonc`：新增 `d1_databases` 绑定（binding 名 `DB`）
-- `package.json`：Next 16.4.6 + OpenNext 1.20.x，构建用 `next build --webpack`，
+- `package.json`：Next 16.x + OpenNext 1.20.x，构建用 `next build --webpack`，
   新增 `d1:migrate` / `d1:set-id` / `db:migrate:gen` 等脚本
 - `scripts/set-d1-id.mjs`：一键把 database_id 写进 wrangler.jsonc
 - `cf:clean-symlink`：构建前清理 `admin/node_modules/Kirameku` 自引用符号链接
@@ -231,13 +231,14 @@ npm run d1:migrate   # 建表（已做过可跳过）
 
 ## 十、已知限制
 
-- **D1 不支持事务**：项目里 5 处 `$transaction`（文章/相册的级联删除）会降级成独立查询。
-  个人博客场景影响很小——极端情况（删文章中途出错）可能留下孤立数据，正常操作不会遇到
+- **D1 不支持事务**：项目里 5 处 `$transaction`（文章/相册的级联删除）已在 `app/lib/prisma.ts`
+  的 Proxy 层统一降级成顺序执行（D1 本就无原子性，语义一致）。个人博客场景影响很小——
+  极端情况（删文章中途出错）可能留下孤立数据，正常操作不会遇到
 - **D1 免费版单库上限 500MB**，付费版（$5/月 Workers）10GB；个人博客远远用不完
 - **音乐元数据自动解析**：Workers 上 `music-metadata` 可能不可用，上传音乐时标题/封面/歌词
   不会自动提取，但上传本身正常，可手动填写
-- **免费版 CPU 限额** 10ms/请求，登录 bcrypt 哈希可能超限。`wrangler.jsonc` 已设
-  `cpu_ms: 30000`，需付费计划生效；免费计划偶发 1102 错误就升 $5/月套餐
+- **免费版 CPU 限额** 10ms/请求，登录 bcrypt 哈希偶发超限（1102 错误）时升级 $5/月套餐即可。
+  注：Workers 免费版不支持 `limits.cpu_ms` 配置，之前的该配置已移除，不要再手动加回去
 - **`dev.db`**：根目录和 `prisma/` 下的 SQLite 文件是早期遗留，和实际数据库无关，可删
 
 ---

@@ -32,4 +32,6 @@ export const DEFAULT_SITE_CONFIGS: {
   { key: "moeIcp_link", value: "", description: "萌ICP备案链接" },
   { key: "chatterTitle", value: "留言", description: "说说/留言页面标题" },
   { key: "chatterDescription", value: "记录生活、技术与随想", description: "说说/留言页面描述" },
+  { key: "aboutContent", value: "", description: "关于页 Markdown 正文（留空则使用源码 about-content）" },
+  { key: "aboutCover", value: "", description: "关于页封面图地址（留空使用默认）" },
 ];

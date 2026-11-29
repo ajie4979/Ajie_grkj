@@ -27,10 +27,12 @@ import {
   Settings,
   Library,
   Bookmark,
+  Search,
 } from "lucide-react";
 
 const navLinks = [
   { href: "/", label: "首页", icon: Home },
+  { href: "/search", label: "搜索", icon: Search },
   { href: "/posts", label: "文章", icon: BookOpen },
   { href: "/moments", label: "说说", icon: MessageSquare },
   { href: "/novel", label: "图书馆", icon: Library },

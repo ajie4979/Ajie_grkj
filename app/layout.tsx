@@ -40,24 +40,46 @@ const notoSerifSC = Noto_Serif_SC({
 export async function generateMetadata(): Promise<Metadata> {
   try {
     const dbConfig = await getDbSiteConfig();
+    const title = dbConfig.title || siteConfig.title;
+    const description = dbConfig.bio || siteConfig.bio;
+    const rawUrl = dbConfig.url || siteConfig.url;
+    const metadataBase = new URL(rawUrl.includes("://") ? rawUrl : "https://example.com");
+    const avatar = dbConfig.avatarUrl || "";
+    const siteName = dbConfig.authorName || siteConfig.authorName;
     return {
-      title: dbConfig.title || siteConfig.title,
-      description: dbConfig.bio || siteConfig.bio,
+      metadataBase,
+      title: { default: title, template: `%s | ${title}` },
+      description,
+      applicationName: title,
+      keywords: [siteName, "博客", "技术", "生活", title],
+      authors: [{ name: siteName }],
       alternates: {
-        types: {
-          "application/rss+xml": "/feed",
-        },
+        canonical: "/",
+        types: { "application/rss+xml": "/feed" },
       },
+      openGraph: {
+        type: "website",
+        locale: "zh_CN",
+        url: "/",
+        siteName: title,
+        title,
+        description,
+        images: avatar ? [{ url: avatar, alt: title }] : [],
+      },
+      twitter: {
+        card: avatar ? "summary_large_image" : "summary",
+        title,
+        description,
+        images: avatar ? [avatar] : [],
+      },
+      robots: { index: true, follow: true },
     };
   } catch {
     return {
       title: siteConfig.title,
       description: siteConfig.bio,
-      alternates: {
-        types: {
-          "application/rss+xml": "/feed",
-        },
-      },
+      alternates: { types: { "application/rss+xml": "/feed" } },
+      robots: { index: true, follow: true },
     };
   }
 }

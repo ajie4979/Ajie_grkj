@@ -1,13 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
+import { requireAdmin } from "@/app/lib/auth";
 
 /**
  * 同步所有相册的 photo_count 字段
  * 通过实际统计 photo 表中每相册的照片数量来修正冗余字段
  * 用于修正历史数据不一致问题
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    await requireAdmin(request);
     const albums = await prisma.album.findMany({
       select: { id: true, title: true, photo_count: true },
     });

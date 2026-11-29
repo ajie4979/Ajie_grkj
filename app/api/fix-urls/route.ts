@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/app/lib/prisma";
-import { getCurrentUser } from "@/app/lib/auth";
+import { requireAdmin } from "@/app/lib/auth";
 import { getFileUrl, cleanUrlPath } from "@/app/lib/r2";
 
 async function doFix(request: NextRequest) {
-  await getCurrentUser(request);
+  await requireAdmin(request);
 
   const results: Record<string, number> = {};
 

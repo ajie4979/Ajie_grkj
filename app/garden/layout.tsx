@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, redirect } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, LayoutDashboard, MapPin, Orbit, CloudRain, User,
   Sparkles, Droplets, Flower2, Mountain, Code2, Grid3x3,
   Sigma, BarChart3, FileText, Braces, Palette, QrCode, Star, Box,
+  Menu, X,
 } from "lucide-react";
 
 const navItems = [
@@ -37,6 +39,7 @@ export default function GardenLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unlocked] = useState(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("garden-unlock") === "true";
@@ -122,8 +125,68 @@ export default function GardenLayout({
               星港
             </span>
           </div>
-          <div className="w-10" />
+          <button
+            type="button"
+            aria-label="打开子站菜单"
+            onClick={() => setMobileMenuOpen(true)}
+            className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 transition-colors"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
         </div>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[60] bg-slate-950/50 backdrop-blur-sm"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <motion.div
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ type: "spring", stiffness: 320, damping: 32 }}
+                className="absolute right-0 top-0 bottom-0 w-[78%] max-w-xs overflow-y-auto bg-white dark:bg-slate-900 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-4 h-12 border-b border-slate-200/60 dark:border-white/5 sticky top-0 bg-white dark:bg-slate-900 z-10">
+                  <span className="text-sm font-bold text-slate-800 dark:text-white">星港 · 全部工具</span>
+                  <button
+                    type="button"
+                    aria-label="关闭菜单"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="p-2 rounded-lg text-slate-600 dark:text-slate-300"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+                <nav className="p-3 space-y-0.5">
+                  {navItems.map((nav) => {
+                    const active = pathname === nav.href;
+                    return (
+                      <Link
+                        key={nav.href}
+                        href={nav.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                          active
+                            ? "bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                            : "text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5"
+                        }`}
+                      >
+                        <nav.icon className="w-4 h-4" />
+                        {nav.label}
+                      </Link>
+                    );
+                  })}
+                </nav>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* 内容区 */}

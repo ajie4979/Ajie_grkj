@@ -36,9 +36,21 @@ function getClient(): PrismaClient {
   return globalForPrisma.prismaClient;
 }
 
+// D1 不支持交互式事务（回调式 $transaction），Prisma 的 D1 adapter 会直接抛错。
+// 这里把回调式事务降级为「把真实 client 作为 tx 传入、顺序执行」：
+// 语义上 D1 本就把每条查询独立执行，没有原子性保证，退化后行为一致，
+// 但避免了 adapter 的硬报错，使发文章/传照片等写功能在 Workers 上可用。
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop, receiver) {
     const client = getClient();
+    if (prop === "$transaction") {
+      return (arg: unknown, options?: unknown) => {
+        if (typeof arg === "function") {
+          return (arg as (tx: PrismaClient) => unknown)(client);
+        }
+        return (client as any).$transaction(arg, options);
+      };
+    }
     const value = Reflect.get(client, prop, receiver);
     return typeof value === "function" ? value.bind(client) : value;
   },

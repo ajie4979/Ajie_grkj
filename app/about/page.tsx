@@ -14,24 +14,30 @@ export default async function AboutPage() {
   const dbConfig = await getDbSiteConfig().catch(() => ({} as Record<string, string>));
   const avatarUrl = dbConfig.avatarUrl || siteConfig.avatarUrl;
   let contentHtml = "博主很懒，还没有写自我介绍哦...";
-  let coverImage = "/images/2.webp";
+  // 后台配置的封面优先，其次源码 frontmatter，最后默认图
+  let coverImage = dbConfig.aboutCover || "/images/2.webp";
 
   try {
-    const fileContents = aboutRaw;
-    const { data, content } = matter(fileContents);
-
-    if (data.cover) coverImage = data.cover;
+    // 后台站点配置 aboutContent 优先，留空时回退到源码 about-content
+    const dbContent = (dbConfig.aboutContent || "").trim();
+    let markdown = dbContent;
+    if (!markdown) {
+      const { content } = matter(aboutRaw);
+      markdown = content;
+      const { data } = matter(aboutRaw);
+      if (!dbConfig.aboutCover && data.cover) coverImage = data.cover;
+    }
 
     const processedContent = await unified()
       .use(remarkParse)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeHighlight)
       .use(rehypeStringify, { allowDangerousHtml: true })
-      .process(content);
+      .process(markdown);
 
     contentHtml = processedContent.toString();
   } catch (e) {
-    console.error("读取 about.md 失败", e);
+    console.error("解析关于页内容失败", e);
   }
 
   return (
