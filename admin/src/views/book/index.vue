@@ -318,14 +318,14 @@ onMounted(() => {
           <el-upload
             :auto-upload="false"
             :limit="1"
-            accept=".epub,.pdf,.txt,.mobi"
+            accept=".epub,.pdf,.txt"
             :on-change="handleFileChange"
             :file-list="[]"
           >
             <el-button type="primary">选择图书文件</el-button>
             <template #tip>
               <div class="el-upload__tip">
-                支持 EPUB、PDF、TXT、MOBI 格式，最大 50MB
+                支持 EPUB、PDF、TXT 格式，最大 50MB
               </div>
             </template>
           </el-upload>

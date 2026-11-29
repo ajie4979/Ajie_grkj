@@ -8,10 +8,9 @@ const ALLOWED_TYPES = [
   "application/epub+zip",
   "application/pdf",
   "text/plain",
-  "application/x-mobipocket-ebook",
   "application/octet-stream",
 ];
-const ALLOWED_EXTENSIONS = [".epub", ".pdf", ".txt", ".mobi"];
+const ALLOWED_EXTENSIONS = [".epub", ".pdf", ".txt"];
 const MAX_SIZE = 50 * 1024 * 1024; // 50MB
 
 export async function POST(request: Request) {
@@ -70,7 +69,7 @@ export async function POST(request: Request) {
       }
       const ext = ALLOWED_EXTENSIONS.find((e) => fileName.toLowerCase().endsWith(e));
       if (!ext) {
-        return NextResponse.json({ error: "不支持的文件格式，仅支持 EPUB、PDF、TXT、MOBI" }, { status: 400 });
+        return NextResponse.json({ error: "不支持的文件格式，仅支持 EPUB、PDF、TXT" }, { status: 400 });
       }
       format = ext.replace(".", "");
       const bytes = await file.arrayBuffer();
