@@ -36,11 +36,19 @@ export async function GET(request: Request) {
       );
     }
 
+    // 是否为站主（有收藏编辑权）：与后台管理共用 ADMIN_GITHUB_USERS 白名单
+    const allowed = (process.env.ADMIN_GITHUB_USERS || "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const canEdit = allowed.includes(githubUser.login.toLowerCase());
+
     return NextResponse.json({
       id: githubUser.id,
       login: githubUser.login,
       avatar: githubUser.avatar,
       bio: githubUser.bio,
+      canEdit,
     });
   } catch (err: any) {
     if (err.message === "无效的令牌") {

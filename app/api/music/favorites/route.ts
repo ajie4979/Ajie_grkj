@@ -7,7 +7,12 @@ import { decodeToken } from "@/app/lib/auth";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-/** 从 Bearer token 解析 GitHub 用户 id，失败返回 null（只读无需登录） */
+/**
+ * 从 Bearer token 解析「有收藏编辑权」的站主 GitHub 用户 id。
+ * 安全边界：仅合法 GitHub 登录还不够——必须是 ADMIN_GITHUB_USERS 白名单里的账号。
+ * 这样访客用自己的 GitHub 账号登录后依然只能看/听，不能改收藏歌单。
+ * 失败返回 null（读取是公开的，无需登录）。
+ */
 async function getGithubUserId(request: Request): Promise<number | null> {
   const auth = request.headers.get("Authorization") || "";
   if (!auth.startsWith("Bearer ")) return null;
@@ -16,8 +21,18 @@ async function getGithubUserId(request: Request): Promise<number | null> {
     if (payload.type !== "github") return null;
     const id = parseInt(String(payload.sub ?? ""), 10);
     if (isNaN(id)) return null;
-    const gh = await prisma.gitHubUser.findUnique({ where: { id }, select: { id: true } });
-    return gh ? id : null;
+    const gh = await prisma.gitHubUser.findUnique({
+      where: { id },
+      select: { id: true, login: true },
+    });
+    if (!gh) return null;
+    // 站主白名单：与后台管理共用同一份配置（GitHub 用户名，逗号分隔）
+    const allowed = (process.env.ADMIN_GITHUB_USERS || "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (!allowed.includes(gh.login.toLowerCase())) return null;
+    return id;
   } catch {
     return null;
   }

@@ -208,7 +208,7 @@ export default function MusicPage() {
     togglePlay, nextSong, prevSong, handleSeek, playSong,
     setVolume, toggleMute, togglePlayMode, refreshPlaylist,
     favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong, playSource,
-    authState, loginGithub,
+    authState, canEdit, loginGithub,
   } = useMusic();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -218,18 +218,15 @@ export default function MusicPage() {
     try { await refreshPlaylist(); } finally { setRefreshing(false); }
   };
 
-  // 收藏需要登录：未登录访客点红心时引导登录（搜索/播放不受影响）
+  // 收藏仅站主可改：未登录或非白名单账号点红心时引导登录（搜索/播放不受影响）
   const [loginHint, setLoginHint] = useState(false);
   const guardedToggleFav = (song: Song) => {
-    if (authState === "logged-out") {
-      setLoginHint(true);
-      return;
-    }
     if (authState === "checking") return;
+    if (!canEdit) { setLoginHint(true); return; }
     toggleFavorite(song);
   };
   const guardedRemoveFav = (id: string) => {
-    if (authState !== "logged-in") { setLoginHint(true); return; }
+    if (!canEdit) { setLoginHint(true); return; }
     removeFavorite(id);
   };
 
@@ -396,7 +393,7 @@ export default function MusicPage() {
                 className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
                 {Icons.next}
               </button>
-              {authState === "logged-in" && (
+              {canEdit && (
                 <button type="button" onClick={() => guardedToggleFav(song)} title={isFavorite(song.id) ? "取消收藏" : "收藏当前歌曲"} disabled={!currentSong}
                   className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                     isFavorite(song.id)
@@ -543,7 +540,7 @@ export default function MusicPage() {
                     isCurrent={i === currentIndex}
                     isPlaying={isPlaying}
                     isFav={isFavorite(song.id)}
-                    canEdit={authState === "logged-in"}
+                    canEdit={canEdit}
                     onPlay={() => playSong(i)}
                     onToggleFav={() => guardedToggleFav(song)}
                   />
@@ -596,7 +593,7 @@ export default function MusicPage() {
                       isCurrent={currentSong?.id === song.id}
                       isPlaying={isPlaying}
                       isFav={isFavorite(song.id)}
-                      canEdit={authState === "logged-in"}
+                      canEdit={canEdit}
                       onPlay={() => playSearchSong(song)}
                       onToggleFav={() => guardedToggleFav(song)}
                       showIndex={false}
@@ -640,7 +637,7 @@ export default function MusicPage() {
                     isCurrent={currentSong?.id === song.id}
                     isPlaying={isPlaying}
                     isFav
-                    canEdit={authState === "logged-in"}
+                    canEdit={canEdit}
                     onPlay={() => playSearchSong(song)}
                     onToggleFav={() => guardedRemoveFav(song.id)}
                     onRemove={() => guardedRemoveFav(song.id)}
@@ -653,7 +650,7 @@ export default function MusicPage() {
                 </div>
               )}
               {favorites.length > 0 && (
-                <p className="mt-3 text-[10px] text-slate-400 text-center">收藏歌单对所有人开放，登录 GitHub 后可编辑并跨设备同步</p>
+                <p className="mt-3 text-[10px] text-slate-400 text-center">收藏歌单对所有人开放可听，仅站主账号可编辑</p>
               )}
             </MusicCard>
           </motion.div>
@@ -674,19 +671,25 @@ export default function MusicPage() {
               className="w-full max-w-xs rounded-2xl bg-white dark:bg-slate-800 shadow-2xl border border-white/50 dark:border-white/10 p-5 text-center"
             >
               <div className="text-3xl mb-2">♡</div>
-              <div className="text-sm font-bold text-slate-800 dark:text-white mb-1">收藏需要登录</div>
+              <div className="text-sm font-bold text-slate-800 dark:text-white mb-1">
+                {authState === "logged-in" ? "仅站主可管理收藏" : "收藏需要站主账号"}
+              </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-                访客可以自由搜索和听歌。登录后即可收藏歌曲，并在不同设备间同步你的歌单。
+                {authState === "logged-in"
+                  ? "当前账号只能搜索和听歌。收藏歌单由站主统一维护，你的账号暂无编辑权限。"
+                  : "访客可以自由搜索和听歌。收藏歌单由站主统一维护，仅站主账号可编辑。"}
               </p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setLoginHint(false)}
                   className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
-                  暂不登录
+                  {authState === "logged-in" ? "知道了" : "暂不登录"}
                 </button>
+                {authState !== "logged-in" && (
                 <button type="button" onClick={loginGithub}
                   className="flex-1 px-3 py-2 rounded-xl bg-indigo-500 text-white text-xs font-bold hover:bg-indigo-600 transition-colors">
                   GitHub 登录
                 </button>
+                )}
               </div>
             </motion.div>
           </motion.div>

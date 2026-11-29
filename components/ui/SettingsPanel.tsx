@@ -12,7 +12,7 @@ import { siteConfig } from "@/siteConfig";
 export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { bgImage, bgBlur, setBgImage, setBgBlur } = useBackground();
   const { clickEffect, mouseTrail, seasonalEffect, sparkleEffect, toggleClickEffect, toggleMouseTrail, toggleSeasonalEffect, toggleSparkleEffect } = useEffects();
-  const { authState, githubUser, loginGithub, logoutGithub } = useMusic();
+  const { authState, githubUser, canEdit, loginGithub, logoutGithub } = useMusic();
   const images = useConfigJson<string[]>("bgImages", siteConfig.bgImages);
   const currentIndex = images.indexOf(bgImage);
   const [showGrid, setShowGrid] = useState(false);
@@ -50,6 +50,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
               <span className="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold shrink-0">已登录</span>
             </div>
             <div className="flex gap-2">
+              {canEdit && (
               <button
                 type="button"
                 onClick={() => { onClose(); window.location.href = "/api/auth/github/login?state=admin"; }}
@@ -57,6 +58,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
               >
                 <LayoutDashboard className="w-3.5 h-3.5" /> 后台管理
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => { logoutGithub(); onClose(); }}
@@ -75,7 +77,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
             <User className="w-4 h-4" /> 登录 GitHub 账号
           </button>
         )}
-        <p className="mt-2 text-[10px] text-slate-400 leading-relaxed">登录后可以管理站点收藏歌单；未登录也能搜索和听歌。</p>
+        <p className="mt-2 text-[10px] text-slate-400 leading-relaxed">站主账号登录后可以管理收藏歌单和后台；所有人都能搜索和听歌。</p>
       </div>
 
       {/* 背景图片选择 */}

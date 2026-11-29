@@ -107,6 +107,8 @@ interface MusicContextType {
   // 账号与同步状态
   authState: AuthState;
   githubUser: GitHubUser | null;
+  /** 是否为站主（ADMIN_GITHUB_USERS 白名单）：只有站主能编辑收藏 */
+  canEdit: boolean;
   syncStatus: SyncStatus;
   loginGithub: () => void;
   logoutGithub: () => void;
@@ -143,6 +145,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const favoritesRef = useRef<Song[]>([]);
   const [authState, setAuthState] = useState<AuthState>("checking");
   const [githubUser, setGithubUser] = useState<GitHubUser | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
   // 云端同步节流计时器，避免连续点红心时高频写库
   const cloudSyncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -241,15 +244,18 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         .then((me) => {
           if (cancelled) return;
           setGithubUser({ id: me.id, login: me.login, avatar: me.avatar });
+          setCanEdit(me.canEdit === true);
           setAuthState("logged-in");
         })
         .catch(() => {
           if (cancelled) return;
           localStorage.removeItem("github_token");
           localStorage.removeItem("github_user");
+          setCanEdit(false);
           setAuthState("logged-out");
         });
     } catch {
+      setCanEdit(false);
       setAuthState("logged-out");
     }
 
@@ -264,7 +270,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
     } catch { /* storage full / disabled */ }
 
-    if (authState !== "logged-in") return;
+    // 仅站主（白名单账号）写入云端；普通 GitHub 登录用户只读不写
+    if (!canEdit) return;
     if (skipNextCloudPush.current) {
       skipNextCloudPush.current = false;
       return;
@@ -281,7 +288,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     return () => {
       if (cloudSyncTimer.current) clearTimeout(cloudSyncTimer.current);
     };
-  }, [favorites, authState]);
+  }, [favorites, canEdit]);
 
   // 实际的拉取逻辑：被初次 mount / refreshPlaylist / 进入 /music 路由 三处复用
   const fetchMusicData = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
@@ -395,6 +402,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("github_token");
     localStorage.removeItem("github_user");
     setGithubUser(null);
+    setCanEdit(false);
     setAuthState("logged-out");
     setSyncStatus("local");
     // 访客的本地改动不写库，重新拉云端恢复正确状态
@@ -605,7 +613,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         currentLyric, allLyrics: lyrics, isLoading,
         volume, isMuted, playMode, saying, refreshSaying, refreshPlaylist, loadRemotePlaylist, playSource,
         favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
-        authState, githubUser, syncStatus, loginGithub, logoutGithub, pullCloudFavorites,
+        authState, githubUser, canEdit, syncStatus, loginGithub, logoutGithub, pullCloudFavorites,
         togglePlay, nextSong, prevSong, handleSeek, playSong,
         setVolume, toggleMute, togglePlayMode,
       }}
