@@ -129,13 +129,14 @@ function MusicCard({ children, className = "" }: { children: React.ReactNode; cl
 
 // 播放列表 / 收藏 / 搜索 共用的歌曲行
 function SongRow({
-  song, index, isCurrent, isPlaying, isFav, onPlay, onToggleFav, onRemove, showIndex = true,
+  song, index, isCurrent, isPlaying, isFav, canEdit, onPlay, onToggleFav, onRemove, showIndex = true,
 }: {
   song: Song;
   index?: number;
   isCurrent: boolean;
   isPlaying: boolean;
   isFav: boolean;
+  canEdit: boolean;
   onPlay: () => void;
   onToggleFav: () => void;
   onRemove?: () => void;
@@ -179,19 +180,22 @@ function SongRow({
         </div>
         <div className="text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{song.artist}</div>
       </button>
-      {/* 收藏 */}
-      <button type="button" onClick={onToggleFav} title={isFav ? "取消收藏" : "收藏"}
-        className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-          isFav ? "text-rose-500" : "text-slate-400 hover:text-rose-500"
-        }`}>
-        {isFav ? Icons.heartFilled : Icons.heart}
-      </button>
-      {/* 移除（收藏列表专用） */}
-      {onRemove && (
-        <button type="button" onClick={onRemove} title="从收藏移除"
-          className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-red-500 transition-colors">
-          {Icons.trash}
-        </button>
+      {/* 收藏/移除：仅登录用户可见，访客只能听歌 */}
+      {canEdit && (
+        <>
+          <button type="button" onClick={onToggleFav} title={isFav ? "取消收藏" : "收藏"}
+            className={`w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+              isFav ? "text-rose-500" : "text-slate-400 hover:text-rose-500"
+            }`}>
+            {isFav ? Icons.heartFilled : Icons.heart}
+          </button>
+          {onRemove && (
+            <button type="button" onClick={onRemove} title="从收藏移除"
+              className="w-7 h-7 md:w-8 md:h-8 rounded-full flex items-center justify-center shrink-0 text-slate-400 hover:text-red-500 transition-colors">
+              {Icons.trash}
+            </button>
+          )}
+        </>
       )}
     </div>
   );
@@ -204,7 +208,7 @@ export default function MusicPage() {
     togglePlay, nextSong, prevSong, handleSeek, playSong,
     setVolume, toggleMute, togglePlayMode, refreshPlaylist,
     favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong, playSource,
-    authState, githubUser, syncStatus, loginGithub, logoutGithub, pullCloudFavorites,
+    authState, loginGithub,
   } = useMusic();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -392,14 +396,16 @@ export default function MusicPage() {
                 className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
                 {Icons.next}
               </button>
-              <button type="button" onClick={() => guardedToggleFav(song)} title={isFavorite(song.id) ? "取消收藏" : "收藏当前歌曲"} disabled={!currentSong}
-                className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                  isFavorite(song.id)
-                    ? "text-rose-500 hover:bg-rose-500/10"
-                    : "text-slate-700 dark:text-slate-200 hover:text-rose-500 hover:bg-white/30 dark:hover:bg-slate-700/50"
-                }`}>
-                {isFavorite(song.id) ? Icons.heartFilled : Icons.heart}
-              </button>
+              {authState === "logged-in" && (
+                <button type="button" onClick={() => guardedToggleFav(song)} title={isFavorite(song.id) ? "取消收藏" : "收藏当前歌曲"} disabled={!currentSong}
+                  className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                    isFavorite(song.id)
+                      ? "text-rose-500 hover:bg-rose-500/10"
+                      : "text-slate-700 dark:text-slate-200 hover:text-rose-500 hover:bg-white/30 dark:hover:bg-slate-700/50"
+                  }`}>
+                  {isFavorite(song.id) ? Icons.heartFilled : Icons.heart}
+                </button>
+              )}
               <div className="flex items-center gap-1 ml-1 md:ml-2">
                 <button type="button" onClick={toggleMute} title={isMuted ? "取消静音" : "静音"}
                   className="w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
@@ -537,6 +543,7 @@ export default function MusicPage() {
                     isCurrent={i === currentIndex}
                     isPlaying={isPlaying}
                     isFav={isFavorite(song.id)}
+                    canEdit={authState === "logged-in"}
                     onPlay={() => playSong(i)}
                     onToggleFav={() => guardedToggleFav(song)}
                   />
@@ -589,6 +596,7 @@ export default function MusicPage() {
                       isCurrent={currentSong?.id === song.id}
                       isPlaying={isPlaying}
                       isFav={isFavorite(song.id)}
+                      canEdit={authState === "logged-in"}
                       onPlay={() => playSearchSong(song)}
                       onToggleFav={() => guardedToggleFav(song)}
                       showIndex={false}
@@ -608,45 +616,6 @@ export default function MusicPage() {
         {tab === "favorites" && (
           <motion.div key="favorites" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             <MusicCard>
-              {/* 账号状态条：所有人可看可播，登录才能编辑 */}
-              <div className="flex items-center justify-between gap-2 mb-3 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-500/10 to-rose-500/10 dark:from-indigo-500/20 dark:to-rose-500/20 border border-indigo-500/15 dark:border-indigo-400/20">
-                <div className="flex items-center gap-2 min-w-0">
-                  {githubUser?.avatar ? (
-                    <img src={githubUser.avatar} alt="" className="w-6 h-6 rounded-full shrink-0" />
-                  ) : (
-                    <span className="w-6 h-6 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-500 shrink-0 text-xs">♫</span>
-                  )}
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
-                      {authState === "logged-in"
-                        ? `已登录 · ${githubUser?.login}`
-                        : authState === "checking" ? "正在检查登录状态…" : "访客模式"}
-                    </div>
-                    <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
-                      {authState === "logged-in"
-                        ? syncStatus === "syncing" ? "正在同步收藏…" : syncStatus === "error" ? "同步失败，稍后重试" : "收藏已跨设备同步"
-                        : "可自由听歌、搜索，登录后可管理收藏"}
-                    </div>
-                  </div>
-                </div>
-                {authState === "logged-in" ? (
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onClick={() => pullCloudFavorites().catch(() => {})} title="从云端重新拉取"
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:text-indigo-500 transition-colors">
-                      {Icons.refresh}
-                    </button>
-                    <button type="button" onClick={logoutGithub}
-                      className="px-2 py-1 text-[10px] font-bold text-slate-500 hover:text-rose-500 transition-colors">
-                      退出
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" onClick={loginGithub}
-                    className="px-2.5 py-1 rounded-full bg-indigo-500 text-white text-[10px] font-bold hover:bg-indigo-600 transition-colors shrink-0">
-                    GitHub 登录
-                  </button>
-                )}
-              </div>
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <div className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
@@ -671,6 +640,7 @@ export default function MusicPage() {
                     isCurrent={currentSong?.id === song.id}
                     isPlaying={isPlaying}
                     isFav
+                    canEdit={authState === "logged-in"}
                     onPlay={() => playSearchSong(song)}
                     onToggleFav={() => guardedRemoveFav(song.id)}
                     onRemove={() => guardedRemoveFav(song.id)}
