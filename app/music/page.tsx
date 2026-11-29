@@ -196,7 +196,7 @@ export default function MusicPage() {
     currentLyric, allLyrics, isLoading, volume, isMuted, playMode,
     togglePlay, nextSong, prevSong, handleSeek, playSong,
     setVolume, toggleMute, togglePlayMode, refreshPlaylist,
-    favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
+    favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong, playSource,
   } = useMusic();
 
   const [refreshing, setRefreshing] = useState(false);
@@ -373,6 +373,14 @@ export default function MusicPage() {
                 className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
                 {Icons.next}
               </button>
+              <button type="button" onClick={() => toggleFavorite(currentSong)} title={isFavorite(currentSong.id) ? "取消收藏" : "收藏当前歌曲"}
+                className={`w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center transition-colors ${
+                  isFavorite(currentSong.id)
+                    ? "text-rose-500 hover:bg-rose-500/10"
+                    : "text-slate-700 dark:text-slate-200 hover:text-rose-500 hover:bg-white/30 dark:hover:bg-slate-700/50"
+                }`}>
+                {isFavorite(currentSong.id) ? Icons.heartFilled : Icons.heart}
+              </button>
               {currentSong?.type === "local" && currentSong.dbId && (
                 <a href={`/api/music/download/${currentSong.dbId}`} target="_blank" rel="noopener noreferrer" title="下载"
                   className="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-indigo-500 hover:bg-white/30 dark:hover:bg-slate-700/50 transition-colors">
@@ -455,7 +463,7 @@ export default function MusicPage() {
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
-          title="刷新歌单"
+          title="发现新歌（加载站点推荐歌单）"
           className="shrink-0 px-3 rounded-xl md:rounded-2xl bg-white/30 dark:bg-slate-800/40 backdrop-blur-md border border-white/30 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 hover:bg-white/50 dark:hover:bg-slate-700/50 transition-all flex items-center justify-center disabled:opacity-50"
         >
           <span className={refreshing ? "animate-spin inline-flex" : "inline-flex"}>
@@ -554,7 +562,7 @@ export default function MusicPage() {
                 )}
                 {!searchError && !searched && (
                   <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                    输入关键词搜索全网歌曲，可点播或收藏到本地
+                    搜索全网歌曲，点 ♡ 收藏即加入主播放列表
                   </div>
                 )}
                 {!searchError && searched && !searching && searchResults.length === 0 && (
@@ -588,12 +596,16 @@ export default function MusicPage() {
           <motion.div key="favorites" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
             <MusicCard>
               <div className="flex items-center justify-between mb-3">
-                <div className="text-sm font-bold text-slate-800 dark:text-white">
-                  我的收藏 <span className="text-xs font-normal text-slate-500">（{favorites.length} 首）</span>
+                <div>
+                  <div className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                    我的收藏 <span className="text-xs font-normal text-slate-500">（{favorites.length} 首）</span>
+                    <span className="px-1.5 py-0.5 text-[9px] rounded-full bg-rose-500/15 text-rose-500 font-bold">主播放列表</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-0.5">收藏的歌即为默认播放列表，点“搜索”可添加更多</p>
                 </div>
                 {favorites.length > 0 && (
                   <button type="button" onClick={playFavoriteList}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-bold hover:bg-indigo-600 transition-colors">
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-500 text-white text-xs font-bold hover:bg-indigo-600 transition-colors shrink-0">
                     {Icons.playAll} 播放全部
                   </button>
                 )}

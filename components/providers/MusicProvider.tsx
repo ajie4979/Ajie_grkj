@@ -31,6 +31,8 @@ function parseLrc(lrcText: string) {
 
 type PlayMode = "loop" | "single" | "random";
 type SongType = "netease" | "local";
+/** 播放源：收藏为主，远程歌单作为发现新歌的补充 */
+type PlaySource = "favorites" | "remote";
 
 export interface Song {
   id: string;
@@ -67,6 +69,9 @@ interface MusicContextType {
   saying: string;
   refreshSaying: () => void;
   refreshPlaylist: () => Promise<void>;
+  /** 切到远程歌单（发现新歌），会覆盖当前播放列表 */
+  loadRemotePlaylist: () => Promise<void>;
+  playSource: PlaySource;
   // 收藏
   favorites: Song[];
   isFavorite: (id: string) => boolean;
@@ -102,6 +107,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [saying, setSaying] = useState("");
   const [favorites, setFavorites] = useState<Song[]>([]);
   const favoritesHydrated = useRef(false);
+  const favoritesRef = useRef<Song[]>([]);
+  const [playSource, setPlaySource] = useState<PlaySource>("favorites");
+  const playSourceRef = useRef<PlaySource>("favorites");
+  useEffect(() => { playSourceRef.current = playSource; }, [playSource]);
   const audioRef = useRef<HTMLAudioElement>(null);
   const playModeRef = useRef(playMode);
   const nextSongRef = useRef<() => void>(() => {});
@@ -121,25 +130,35 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { refreshSaying(); }, [refreshSaying]);
 
-  // 收藏：初始化从 localStorage 读取，后续变化写回
+  // 收藏：初始化从 localStorage 读取；若有收藏则直接作为主播放列表
   useEffect(() => {
+    let saved: Song[] = [];
     try {
       const raw = localStorage.getItem(FAVORITES_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          setFavorites(
-            parsed
-              .filter((s) => s && s.id && s.src)
-              .map((s) => ({ ...s, lyrics: [] }))
-          );
+          saved = parsed
+            .filter((s) => s && s.id && s.src)
+            .map((s) => ({ ...s, lyrics: [] }));
+          setFavorites(saved);
         }
       }
     } catch { /* ignore corrupt data */ }
     favoritesHydrated.current = true;
+    favoritesRef.current = saved;
+
+    // 收藏是主播放索引：有收藏就以收藏为初始列表，不再拉远程歌单
+    if (saved.length > 0) {
+      playlistRef.current = saved;
+      setPlaylist(saved);
+      setPlaySource("favorites");
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
+    favoritesRef.current = favorites;
     if (!favoritesHydrated.current) return;
     try {
       localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
@@ -147,7 +166,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [favorites]);
 
   // 实际的拉取逻辑：被初次 mount / refreshPlaylist / 进入 /music 路由 三处复用
-  const fetchMusicData = useCallback(async (opts?: { silent?: boolean }) => {
+  const fetchMusicData = useCallback(async (opts?: { silent?: boolean; force?: boolean }) => {
+    // 收藏为主：非强制拉取时，若已有收藏就不覆盖（避免每次进站都被远程歌单顶掉）
+    if (!opts?.force && favoritesRef.current.length > 0) return;
+
     const myId = ++fetchIdRef.current;
     if (!opts?.silent) setIsLoading(true);
     // 首屏非静默拉取 8 秒还没回来，强制解除 loading，避免 Meting/外网挂掉时永远卡住
@@ -209,6 +231,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       // 关键：直接覆盖 playlist（而不是只在空时写入）
       if (songs.length > 0) {
         setPlaylist(songs);
+        setPlaySource("remote");
         // 当前播放的歌如果还在新列表里，保留索引；否则重置到第一首
         setCurrentIndex((prev) => {
           const stillExists = songs.findIndex((s) => s.id === playlistRef.current[prev]?.id);
@@ -238,10 +261,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   }, [pathname, fetchMusicData]);
 
-  // 暴露给外部的手动刷新（UI 上可加按钮）
-  const refreshPlaylist = useCallback(async () => {
-    await fetchMusicData({ silent: true });
+  // 手动刷新 = 强制拉远程歌单（收藏为主时，这是"发现新歌"的入口）
+  const loadRemotePlaylist = useCallback(async () => {
+    await fetchMusicData({ force: true });
   }, [fetchMusicData]);
+  const refreshPlaylist = loadRemotePlaylist;
 
   // ── 收藏 ──
   const isFavorite = useCallback(
@@ -250,20 +274,50 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   );
 
   const toggleFavorite = useCallback((song: Song) => {
+    const adding = !favoritesRef.current.some((s) => s.id === song.id);
     setFavorites((prev) => {
       const exists = prev.some((s) => s.id === song.id);
       if (exists) return prev.filter((s) => s.id !== song.id);
       // 不持久化歌词数组，避免 localStorage 膨胀
       return [{ ...song, lyrics: [] }, ...prev];
     });
+    // 当前正在播收藏列表：同步增删，保证"收藏即入主列表"
+    if (playSourceRef.current === "favorites") {
+      if (adding) {
+        setPlaylist((prev) => (prev.some((s) => s.id === song.id) ? prev : [...prev, song]));
+      } else {
+        const idx = playlistRef.current.findIndex((s) => s.id === song.id);
+        setPlaylist((prev) => prev.filter((s) => s.id !== song.id));
+        if (idx >= 0) {
+          setCurrentIndex((prev) => {
+            if (idx < prev) return prev - 1;
+            if (idx === prev) return Math.min(prev, playlistRef.current.length - 2);
+            return prev;
+          });
+        }
+      }
+    }
   }, []);
 
   const removeFavorite = useCallback((id: string) => {
     setFavorites((prev) => prev.filter((s) => s.id !== id));
+    if (playSourceRef.current === "favorites") {
+      const idx = playlistRef.current.findIndex((s) => s.id === id);
+      setPlaylist((prev) => prev.filter((s) => s.id !== id));
+      // 删的是当前播放歌曲：索引校正到下一首（越界则回到末尾）
+      if (idx >= 0) {
+        setCurrentIndex((prev) => {
+          if (idx < prev) return prev - 1;
+          if (idx === prev) return Math.min(prev, playlistRef.current.length - 2);
+          return prev;
+        });
+      }
+    }
   }, []);
 
   const playFavoriteList = useCallback(() => {
     if (favorites.length === 0) return;
+    setPlaySource("favorites");
     setPlaylist(favorites);
     setCurrentIndex(0);
     setIsPlaying(true);
@@ -328,6 +382,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [isPlaying]);
 
   const nextSong = useCallback(() => {
+    if (playlist.length === 0) return;
     if (playMode === "random") {
       setCurrentIndex(Math.floor(Math.random() * playlist.length));
     } else {
@@ -339,6 +394,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   useEffect(() => { nextSongRef.current = nextSong; }, [nextSong]);
 
   const prevSong = useCallback(() => {
+    if (playlist.length === 0) return;
     if (playMode === "random") {
       setCurrentIndex(Math.floor(Math.random() * playlist.length));
     } else {
@@ -397,7 +453,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         playlist, currentIndex, currentSong: playlist[currentIndex],
         isPlaying, progress, currentTime, duration,
         currentLyric, allLyrics: lyrics, isLoading,
-        volume, isMuted, playMode, saying, refreshSaying, refreshPlaylist,
+        volume, isMuted, playMode, saying, refreshSaying, refreshPlaylist, loadRemotePlaylist, playSource,
         favorites, isFavorite, toggleFavorite, removeFavorite, playFavoriteList, playSearchSong,
         togglePlay, nextSong, prevSong, handleSeek, playSong,
         setVolume, toggleMute, togglePlayMode,
