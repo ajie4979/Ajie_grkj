@@ -79,12 +79,32 @@ npm run d1:migrate
 
 ### 1. Cloudflare R2（图片/文件上传）
 
-1. CF 控制台 → **R2 Object Storage** → Create bucket
-2. 左上头像 → **API Tokens** → Create Token，用 **Object Read & Write** 模板并指定这个桶
-3. 需要这些值：`R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET_NAME`
-4. 桶开公开访问或绑自定义域名 → 得到 `R2_PUBLIC_URL`（图片外链用）
+> 本项目**已配置完成**，实际值见下方「已配置的 R2 实例」。这段是重建时的操作说明。
+
+1. CF 控制台 → **R2 Object Storage** → 首次使用需绑定支付方式（免费额度 10GB/月，不扣钱）→ Create bucket
+2. R2 页面 → **Manage R2 API Tokens** → Create API token，权限选 **Object Read & Write**，并限定到该桶。
+   创建后立刻复制 **Access Key ID** 和 **Secret Access Key**（Secret 只显示这一次）
+3. 桶 → **Settings** → 绑自定义域名（如 `img.你的域名`）或开 `r2.dev` 公开访问 → 得到 `R2_PUBLIC_URL`
+4. 五个值：账户 ID、桶名、上一步的 Access Key ID / Secret Key、公开域名
 
 > R2 也是 CF 自己的服务，和 D1/Workers 在同一个控制台、同一张账单。
+> 用 API 创建 token 时，S3 凭证不由 `cfat_...` 字符串直接充当：
+> Access Key ID 是 token 的 `id`，Secret Access Key 是 token `value` 的 SHA-256 十六进制值。
+
+#### 已配置的 R2 实例（当前项目）
+
+| 变量 | 值 |
+|---|---|
+| `R2_ACCOUNT_ID` | `924dbf0e0ccfee7712adf7799f3944d5` |
+| `R2_BUCKET_NAME` | `ddmer-blog-files` |
+| `R2_PUBLIC_URL` | `https://img.ajcd.cc.cd` |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | 已写入 Worker Secrets（不落盘，避免泄露） |
+
+写入方式（密钥不要提交到仓库）：
+```bash
+echo "值" | npx wrangler secret put R2_ACCESS_KEY_ID
+```
+改完 secret 后需重新 `npx wrangler deploy` 才生效。
 
 ### 2. GitHub OAuth（评论/留言登录）
 
