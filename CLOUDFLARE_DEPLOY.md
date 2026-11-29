@@ -176,10 +176,16 @@ Worker 项目 → **Settings** → **Variables**，把下面这些加上。敏�
 | `R2_PUBLIC_URL` | 桶的公开访问域名 | 图片外链地址 |
 | `FRONTEND_ORIGIN` | `https://你的域名` | **必填**：GitHub 登录回调地址前缀，见第四节 |
 | `NEXT_PUBLIC_API_URL` | 留空 | 同源 `/api`，不要填 |
-| `NEXT_PUBLIC_NOVEL_API_URL` | 可选 | 小说阅读源，不用可留空 |
-| `NOVEL_API_URL` | 可选 | 同上 |
+| `NEXT_PUBLIC_NOVEL_API_URL` | 留空 | 联网搜书源，当前站点未启用，保持留空 |
 
 > 注意：**没有 `DATABASE_URL` 了**。数据库通过 D1 binding 自动注入，不用配连接串。
+>
+> 关于联网搜书：代码里 `NEXT_PUBLIC_NOVEL_API_URL` 对应的是开源项目
+> [hectorqin/reader](https://github.com/hectorqin/reader)（阅读3服务器版，接口前缀 `/reader3/*`）
+> 提供的服务。它是一个 Java/Docker 应用，**不能跑在 Cloudflare Workers 上**，
+> 需要单独一台服务器运行，因此本站默认不启用。本地书城 `/novel` 用 D1 + R2 存 epub，
+> 不依赖它。若日后要启用，在服务器跑 `docker run -d -p 8080:8080 hectorqin/reader`，
+> 再把地址填入该变量即可（原项目主线已重构，需从旧 tag 或 fork 取 `/reader3/*` 接口）。
 
 填完后 Settings → Builds → **Retry deployment** 重新部署。
 

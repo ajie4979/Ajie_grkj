@@ -1,5 +1,10 @@
 const NOVEL_API_BASE = process.env.NEXT_PUBLIC_NOVEL_API_URL || "";
 
+/** 是否配置了外部 reader-master 服务（联网搜书依赖它） */
+export function isNovelApiConfigured(): boolean {
+  return /^https?:\/\//.test(NOVEL_API_BASE);
+}
+
 export async function novelFetch(path: string, options?: RequestInit) {
   const url = `${NOVEL_API_BASE}${path}`;
   const res = await fetch(url, options);

@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2, Search } from "lucide-react";
-import { searchBookMultiSSEUrl } from "@/app/api/novel/novel-api";
+import { searchBookMultiSSEUrl, isNovelApiConfigured } from "@/app/api/novel/novel-api";
 import { SearchBook, proxyCover, encodeBookUrl } from "../_lib/utils";
 import LoadingTips from "../_lib/LoadingTips";
 
@@ -13,6 +13,10 @@ function SearchContent() {
   const searchParams = useSearchParams();
   const query = searchParams.get("q") || "";
   const filterParam = searchParams.get("filter") || "title";
+
+  // 联网搜书依赖外部 reader-master 服务（NOVEL_API_URL）。
+  // 未配置时给出明确提示，避免 SSE 静默失败卡在"搜索中"。
+  const novelApiReady = isNovelApiConfigured();
 
   const [searchResults, setSearchResults] = useState<SearchBook[]>([]);
   const [searching, setSearching] = useState(false);
@@ -96,6 +100,26 @@ function SearchContent() {
         <ArrowLeft className="w-4 h-4" />
         返回书架
       </button>
+      {!novelApiReady ? (
+        <div className="text-center py-16 px-6 rounded-2xl bg-white/70 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60">
+          <div className="text-5xl mb-4">📚</div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
+            联网搜书功能未启用
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-md mx-auto mb-6">
+            此功能需要额外部署一个 reader 书源服务。当前站点未配置，
+            你可以前往本地书城阅读已上传的电子书。
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/novel")}
+            className="px-6 py-2.5 rounded-full bg-sky-500 text-white hover:bg-sky-600 transition-colors"
+          >
+            前往书城
+          </button>
+        </div>
+      ) : (
+      <>
       <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-6">
         搜索结果：{query}
       </h2>
@@ -169,6 +193,8 @@ function SearchContent() {
             )}
           </button>
         </div>
+      )}
+      </>
       )}
     </div>
   );
