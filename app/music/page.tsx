@@ -577,11 +577,6 @@ export default function MusicPage() {
                 {searchError && (
                   <div className="py-8 text-center text-sm text-red-500">{searchError}</div>
                 )}
-                {!searchError && !searched && (
-                  <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                    搜索全网歌曲，点 ♡ 收藏即加入主播放列表
-                  </div>
-                )}
                 {!searchError && searched && !searching && searchResults.length === 0 && (
                   <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">没有找到相关歌曲，换个关键词试试</div>
                 )}

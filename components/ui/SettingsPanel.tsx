@@ -77,7 +77,6 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
             <User className="w-4 h-4" /> 登录 GitHub 账号
           </button>
         )}
-        <p className="mt-2 text-[10px] text-slate-400 leading-relaxed">站主账号登录后可以管理收藏歌单和后台；所有人都能搜索和听歌。</p>
       </div>
 
       {/* 背景图片选择 */}
