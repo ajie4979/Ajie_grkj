@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getAlbums, getAlbumPhotos } from "@/app/api";
+import { useConfigValue } from "@/components/providers/SiteConfigProvider";
+import { siteConfig } from "@/siteConfig";
 
 interface Photo {
   id: number;
@@ -12,6 +14,7 @@ interface Photo {
 }
 
 export default function PhotoWallPreview() {
+  const photoWallImage = useConfigValue("photoWallImage", siteConfig.photoWallImage);
   const router = useRouter();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -99,22 +102,33 @@ export default function PhotoWallPreview() {
     return (
       <div
         onClick={handleClick}
-        className="rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl overflow-hidden min-h-[240px] md:min-h-[420px] h-full flex flex-col items-center justify-center gap-3 text-slate-400 dark:text-slate-500 cursor-pointer"
+        className="rounded-3xl bg-white/40 dark:bg-slate-800/50 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-xl overflow-hidden min-h-[240px] md:min-h-[420px] h-full flex flex-col items-center justify-center gap-3 text-slate-400 dark:text-slate-500 cursor-pointer relative"
       >
-        <svg
-          className="w-12 h-12 opacity-40"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.5}
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"
+        {photoWallImage && (
+          <img
+            src={photoWallImage}
+            alt="照片墙预览"
+            className="absolute inset-0 w-full h-full object-cover opacity-80"
           />
-        </svg>
-        <span className="text-sm">暂无照片</span>
+        )}
+        <div className="relative z-10 flex flex-col items-center gap-3">
+          {!photoWallImage && (
+            <svg
+              className="w-12 h-12 opacity-40"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.5}
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"
+              />
+            </svg>
+          )}
+          <span className={`text-sm ${photoWallImage ? "text-white drop-shadow" : ""}`}>暂无照片</span>
+        </div>
       </div>
     );
   }

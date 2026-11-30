@@ -85,6 +85,8 @@ function flattenReplies(
 
 export default function MomentsPage() {
   const authorName = useConfigValue("authorName", siteConfig.authorName);
+  const chatterTitle = useConfigValue("chatterTitle", siteConfig.chatterTitle);
+  const chatterDescription = useConfigValue("chatterDescription", siteConfig.chatterDescription);
   const [moments, setMoments] = useState<Moment[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -310,9 +312,9 @@ export default function MomentsPage() {
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-6 md:mb-12">
           <div className="flex items-center gap-2 md:gap-3 mb-1 md:mb-2">
             <MessageSquare className="w-5 h-5 md:w-7 md:h-7 text-sky-500" />
-            <h1 className="text-xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">说说</h1>
+            <h1 className="text-xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">{chatterTitle}</h1>
           </div>
-          <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 ml-7 md:ml-10">记录生活中的小确幸</p>
+          <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 ml-7 md:ml-10">{chatterDescription}</p>
         </motion.div>
         <div className="space-y-3 md:space-y-6">
           {[1, 2, 3].map((i) => <div key={i} className="h-20 md:h-24 rounded-2xl bg-white/40 dark:bg-slate-800/40 animate-pulse" />)}
@@ -327,9 +329,9 @@ export default function MomentsPage() {
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-6 md:mb-12">
         <div className="flex items-center gap-2 md:gap-3 mb-1 md:mb-2">
           <MessageSquare className="w-5 h-5 md:w-7 md:h-7 text-sky-500" />
-          <h1 className="text-xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">说说</h1>
+          <h1 className="text-xl md:text-3xl font-bold text-slate-800 dark:text-slate-100">{chatterTitle}</h1>
         </div>
-        <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 ml-7 md:ml-10">记录生活中的小确幸</p>
+        <p className="text-sm md:text-base text-slate-600 dark:text-slate-300 ml-7 md:ml-10">{chatterDescription}</p>
       </motion.div>
 
       {onlyViewId && (

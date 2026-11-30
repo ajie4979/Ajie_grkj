@@ -17,7 +17,7 @@ const loading = ref(false);
 const dataList = ref<SiteConfigItem[]>([]);
 
 // 图片类配置键名
-const SINGLE_IMAGE_KEYS = ["avatarUrl", "defaultPostCover", "photoWallImage"];
+const SINGLE_IMAGE_KEYS = ["avatarUrl", "faviconUrl", "defaultPostCover", "photoWallImage", "aboutCover"];
 const MULTI_IMAGE_KEYS = ["bgImages"];
 
 function isImageKey(key: string): boolean {

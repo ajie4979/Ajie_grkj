@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Eye, Heart, Clock, Pin } from "lucide-react";
+import { useConfigValue } from "@/components/providers/SiteConfigProvider";
+import { siteConfig } from "@/siteConfig";
 
 export interface PostOut {
   id: number;
@@ -31,6 +33,7 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post, index }: PostCardProps) {
+  const defaultPostCover = useConfigValue("defaultPostCover", siteConfig.defaultPostCover);
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
@@ -94,7 +97,7 @@ export default function PostCard({ post, index }: PostCardProps) {
             {/* 封面图 */}
             <div className="relative aspect-[16/10] w-full overflow-hidden">
               <Image
-                src={post.cover || "/images/default-cover.jpg"}
+                src={post.cover || defaultPostCover || "/images/default-cover.jpg"}
                 alt={post.title}
                 fill
                 className="object-cover transition-transform duration-500 group-hover:scale-105"

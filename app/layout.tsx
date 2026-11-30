@@ -45,9 +45,18 @@ export async function generateMetadata(): Promise<Metadata> {
     const rawUrl = dbConfig.url || siteConfig.url;
     const metadataBase = new URL(rawUrl.includes("://") ? rawUrl : "https://example.com");
     const avatar = dbConfig.avatarUrl || "";
+    // 站点图标：后台 faviconUrl 优先，降级到 public/favicon.png
+    const rawFavicon = dbConfig.faviconUrl || "/favicon.png";
+    const favicon = rawFavicon.startsWith("http")
+      ? rawFavicon
+      : new URL(rawFavicon.replace(/^\//, ""), metadataBase).toString();
     const siteName = dbConfig.authorName || siteConfig.authorName;
     return {
       metadataBase,
+      icons: {
+        icon: [{ url: favicon, type: "image/png" }],
+        apple: [{ url: favicon }],
+      },
       title: { default: title, template: `%s | ${title}` },
       description,
       applicationName: title,
@@ -78,6 +87,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
       title: siteConfig.title,
       description: siteConfig.bio,
+      icons: { icon: [{ url: "/favicon.png", type: "image/png" }] },
       alternates: { types: { "application/rss+xml": "/feed" } },
       robots: { index: true, follow: true },
     };

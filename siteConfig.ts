@@ -10,6 +10,9 @@ export const siteConfig = {
   // 头像设置
   avatarUrl: "",
 
+  // 浏览器标签页图标（favicon，空则使用默认 /favicon.png）
+  faviconUrl: "",
+
   // 头像点击跳转链接（后台站点配置 websiteUrl，空则不跳转）
   websiteUrl: "",
 

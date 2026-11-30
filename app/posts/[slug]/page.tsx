@@ -21,6 +21,8 @@ import {
 import { getPostBySlug, likePost, type PostDetail } from "@/app/api";
 import ReadingProgress from "@/components/ui/ReadingProgress";
 import PostComments from "@/components/posts/PostComments";
+import { useConfigValue } from "@/components/providers/SiteConfigProvider";
+import { siteConfig } from "@/siteConfig";
 
 // 浏览器端按需加载 Markdown 渲染器，服务端渲染阶段完全不加载这些重依赖。
 // 语言注册只在浏览器首次用到时执行一次，避免 Workers 冷启动 CPU 超限。
@@ -80,6 +82,7 @@ function loadMarkdownModules() {
 }
 
 export default function PostDetailPage() {
+  const defaultPostCover = useConfigValue("defaultPostCover", siteConfig.defaultPostCover);
   const { slug } = useParams<{ slug: string }>();
   const searchParams = useSearchParams();
   const highlightKeyword = searchParams.get("highlight") || "";
@@ -286,11 +289,11 @@ export default function PostDetailPage() {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className="rounded-3xl shadow-2xl overflow-hidden bg-white/60 dark:bg-slate-900/70 backdrop-blur-2xl border border-white/30 dark:border-white/10"
       >
-        {/* 封面图 */}
-        {post.cover && (
+        {/* 封面图：文章封面优先，无则使用后台配置的默认封面 */}
+        {(post.cover || defaultPostCover) && (
           <div className="relative w-full h-40 sm:h-56 md:h-72 overflow-hidden">
             <Image
-              src={post.cover}
+              src={post.cover || defaultPostCover}
               alt={post.title}
               fill
               className="object-cover"
