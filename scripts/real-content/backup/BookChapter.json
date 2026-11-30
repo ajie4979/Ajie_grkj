@@ -1,0 +1,72 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "book_id": 9001,
+        "title": "第一章 启程",
+        "href": "OEBPS/chapter1.xhtml",
+        "order": 1,
+        "created_at": "2026-11-29 20:28:02"
+      },
+      {
+        "id": 9002,
+        "book_id": 9001,
+        "title": "第二章 沿途",
+        "href": "OEBPS/chapter2.xhtml",
+        "order": 2,
+        "created_at": "2026-11-29 20:28:02"
+      },
+      {
+        "id": 9003,
+        "book_id": 9001,
+        "title": "第三章 抵达",
+        "href": "OEBPS/chapter3.xhtml",
+        "order": 3,
+        "created_at": "2026-11-29 20:28:02"
+      },
+      {
+        "id": 9004,
+        "book_id": 9002,
+        "title": "清晨",
+        "href": "OEBPS/chapter1.xhtml",
+        "order": 1,
+        "created_at": "2026-11-29 20:28:02"
+      },
+      {
+        "id": 9005,
+        "book_id": 9002,
+        "title": "午后",
+        "href": "OEBPS/chapter2.xhtml",
+        "order": 2,
+        "created_at": "2026-11-29 20:28:02"
+      },
+      {
+        "id": 9006,
+        "book_id": 9002,
+        "title": "夜晚",
+        "href": "OEBPS/chapter3.xhtml",
+        "order": 3,
+        "created_at": "2026-11-29 20:28:02"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2737
+      },
+      "duration": 0.2737,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 6,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

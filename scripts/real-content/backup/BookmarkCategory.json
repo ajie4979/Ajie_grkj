@@ -1,0 +1,51 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "name": "【示例】开发工具",
+        "icon": "tool",
+        "description": "常用开发网站",
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9002,
+        "name": "【示例】设计资源",
+        "icon": "design",
+        "description": "灵感与素材",
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9003,
+        "name": "【示例】学习",
+        "icon": "learn",
+        "description": "文档与教程",
+        "sort": 8,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.278
+      },
+      "duration": 0.278,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 3,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

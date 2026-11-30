@@ -1,0 +1,72 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "github_user_id": 9001,
+        "parent_id": null,
+        "content": "第一次来，博客做得挺好看的，收藏了！",
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "likes": 5,
+        "email_user_name": "",
+        "email_user_avatar": "",
+        "created_at": "2026-11-27T07:15:00.000Z"
+      },
+      {
+        "id": 9002,
+        "github_user_id": null,
+        "parent_id": 9001,
+        "content": "谢谢，欢迎常来～",
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "likes": 2,
+        "email_user_name": "【示例】访客",
+        "email_user_avatar": "https://www.ajcd.cc.cd/images/42.webp",
+        "created_at": "2026-11-27T08:00:00.000Z"
+      },
+      {
+        "id": 9003,
+        "github_user_id": 9002,
+        "parent_id": null,
+        "content": "示例数据 dele 后记得清一下就好。",
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "likes": 1,
+        "email_user_name": "",
+        "email_user_avatar": "",
+        "created_at": "2026-11-27T09:30:00.000Z"
+      },
+      {
+        "id": 9004,
+        "github_user_id": null,
+        "parent_id": null,
+        "content": "【示例】匿名访客留个脚印 👣",
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "likes": 0,
+        "email_user_name": "【示例】访客",
+        "email_user_avatar": "https://www.ajcd.cc.cd/images/42.webp",
+        "created_at": "2026-11-25T13:45:00.000Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3538
+      },
+      "duration": 0.3538,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 4,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

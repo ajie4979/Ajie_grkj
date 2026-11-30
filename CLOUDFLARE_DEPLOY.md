@@ -5,9 +5,15 @@
 - 应用：Cloudflare Workers（Next.js via OpenNext）
 - 数据库：Cloudflare D1（SQLite，内置）
 - 文件存储：Cloudflare R2
-- 代码部署：Workers Builds 连 GitHub 仓库，`git push` 自动构建发布
+- 代码部署：本地 `git push` 同步仓库后，执行 `npm run cf:build && npm run cf:deploy`
 
-不需要 Neon、不需要外部 PostgreSQL。除了 GitHub OAuth 需要在 GitHub 注册一下，其余全在 CF 控制台。
+不需要 Neon、不需要外部 PostgreSQL、不需要服务器。除了 GitHub OAuth 需要在 GitHub 注册一下，其余全在 CF 控制台。
+
+> **文档索引**
+> - 从零开始的完整步骤：[搭建教程.md](./搭建教程.md)
+> - 架构与配置项说明：[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)
+> - 踩坑记录：[DEPLOY_NOTES.md](./DEPLOY_NOTES.md)
+> - 本文件：已配置实例的速查与适配说明
 
 ---
 
@@ -68,8 +74,14 @@ npm run d1:migrate
 这会执行 `wrangler d1 execute ddmer-blog-db --remote --file=migrations/0001_init.sql`，
 把表建到线上的 D1 数据库。
 
+如果后续新增了表（例如 `music_favorite`），还要导入对应的增量迁移：
+
+```bash
+npx wrangler d1 execute ddmer-blog-db --remote --file=migrations/0002_music_favorite.sql
+```
+
 > 这一步只在第一次部署时做一次。以后 schema 有变更，用 `npm run db:migrate:gen` 重新生成 SQL 再导入。
-> 如果不想装 wrangler，也可以把 `migrations/0001_init.sql` 的内容粘贴到 CF 控制台 D1 → **Console** 里执行。
+> 如果不想装 wrangler，也可以把 SQL 内容粘贴到 CF 控制台 D1 → **Console** 里执行。
 
 ---
 
@@ -205,10 +217,20 @@ Worker 项目 → **Settings** → **Domains & Routes** → **Add** → **Custom
 D1 是空的，没有用户。首次登录用 GitHub OAuth：用 `ADMIN_GITHUB_USERS` 里填的那个 GitHub 账号，
 访问 `https://你的域名/admin`，会自动创建用户并进后台。
 
-如需灌入初始站点配置，本地执行：
+如需灌入初始站点配置或示例内容：
+
 ```bash
 npm run d1:migrate   # 建表（已做过可跳过）
 ```
+
+仓库里的内容种子脚本：
+
+- `scripts/demo-data/`：带【示例】标记的内容（ID 9000 段），可一键清除
+- `scripts/real-content/`：当前站点真实内容（ID 1000 段），含改动前的全表备份
+
+导入方式：`npx wrangler d1 execute ddmer-blog-db --remote --file=<某个SQL>`，
+详见对应目录的说明。注意示例段里混有真实数据（如 book 9005、站主 GitHub 账号），
+清除时务必用精确脚本，不要用宽泛的 `DELETE WHERE id>=9000`。
 
 ---
 

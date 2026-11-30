@@ -1,0 +1,50 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "chatter_id": 9001,
+        "parent_id": null,
+        "github_user_id": 9001,
+        "email_user_name": "",
+        "email_user_avatar": "",
+        "content": "哈哈哈太真实了",
+        "ip": "127.0.0.1",
+        "likes": 3,
+        "status": "approved",
+        "created_at": "2026-11-28T10:00:00.000Z"
+      },
+      {
+        "id": 9002,
+        "chatter_id": 9001,
+        "parent_id": 9001,
+        "github_user_id": null,
+        "email_user_name": "【示例】访客",
+        "email_user_avatar": "https://www.ajcd.cc.cd/images/1.webp",
+        "content": "同感！",
+        "ip": "127.0.0.1",
+        "likes": 1,
+        "status": "approved",
+        "created_at": "2026-11-28T11:00:00.000Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3056
+      },
+      "duration": 0.3056,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 2,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

@@ -1,0 +1,63 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "post_id": 9001,
+        "parent_id": null,
+        "github_user_id": 9001,
+        "email_user_name": "",
+        "email_user_avatar": "",
+        "content": "写得很好！正好我也在考虑迁移到 CF，受益匪浅。",
+        "likes": 12,
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "created_at": "2026-11-21T03:12:00.000Z"
+      },
+      {
+        "id": 9002,
+        "post_id": 9001,
+        "parent_id": 9001,
+        "github_user_id": 9002,
+        "email_user_name": "",
+        "email_user_avatar": "",
+        "content": "D1 那个事务坑我也踩过，Proxy 降级这个思路很妙。",
+        "likes": 5,
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "created_at": "2026-11-21T05:40:00.000Z"
+      },
+      {
+        "id": 9003,
+        "post_id": 9002,
+        "parent_id": null,
+        "github_user_id": null,
+        "email_user_name": "【示例】访客",
+        "email_user_avatar": "https://www.ajcd.cc.cd/images/42.webp",
+        "content": "Next.js 16 的构建速度确实快了不少。",
+        "likes": 3,
+        "ip": "127.0.0.1",
+        "status": "approved",
+        "created_at": "2026-11-16T12:00:00.000Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3469
+      },
+      "duration": 0.3469,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 3,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

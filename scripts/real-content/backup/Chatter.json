@@ -1,0 +1,57 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "content": "【示例】今天把博客的示例数据都填上了，看起来热闹多了。",
+        "images": "[\"https://www.ajcd.cc.cd/images/20.webp\",\"https://www.ajcd.cc.cd/images/34.webp\"]",
+        "mood": "开心",
+        "likes": 8,
+        "comments_count": 2,
+        "status": "published",
+        "created_at": "2026-11-28T09:00:00.000Z",
+        "updated_at": "2026-11-28T09:00:00.000Z"
+      },
+      {
+        "id": 9002,
+        "content": "【示例】代码写了半天，最后发现是少了个分号。程序员的日常。",
+        "images": "[]",
+        "mood": "无语",
+        "likes": 15,
+        "comments_count": 1,
+        "status": "published",
+        "created_at": "2026-11-26T16:30:00.000Z",
+        "updated_at": "2026-11-26T16:30:00.000Z"
+      },
+      {
+        "id": 9003,
+        "content": "【示例】晚饭自己做的，虽然卖相一般，但味道还不错。",
+        "images": "[\"https://www.ajcd.cc.cd/images/57.webp\"]",
+        "mood": "满足",
+        "likes": 6,
+        "comments_count": 0,
+        "status": "published",
+        "created_at": "2026-11-24T11:20:00.000Z",
+        "updated_at": "2026-11-24T11:20:00.000Z"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3058
+      },
+      "duration": 0.3058,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 3,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

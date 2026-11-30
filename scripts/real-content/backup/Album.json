@@ -1,0 +1,44 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "title": "【示例】海边的下午",
+        "description": "周末随手拍",
+        "cover": "https://www.ajcd.cc.cd/images/20.webp",
+        "photo_count": 6,
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9002,
+        "title": "【示例】城市漫游",
+        "description": "街角与光影",
+        "cover": "https://www.ajcd.cc.cd/images/36.webp",
+        "photo_count": 5,
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.1625
+      },
+      "duration": 0.1625,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 2,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

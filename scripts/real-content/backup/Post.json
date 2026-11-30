@@ -1,0 +1,96 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "title": "【示例】把博客搬到 Cloudflare：一次完整的迁移记录",
+        "slug": "demo-migrate-to-cloudflare",
+        "description": "从服务器到 Workers + D1 + R2，记录这次零成本迁移的每一步。",
+        "content": "## 为什么迁移\r\n\r\n原来的博客跑在一台小服务器上，每月都要付租金，访问速度还不稳定。了解 Cloudflare 的全家桶之后，我决定把它搬上来。\r\n\r\n## 新的架构\r\n\r\n- **Workers**：跑 Next.js（通过 OpenNext 适配）\r\n- **D1**：SQLite 数据库，存文章、评论、配置\r\n- **R2**：对象存储，放图片、音乐、epub 电子书\r\n\r\n```ts\r\n// 一个懒加载的 Prisma 客户端\r\nexport const prisma = new Proxy({} as PrismaClient, {\r\n  get(_t, prop) {\r\n    const client = createClient();\r\n    const v = (client as any)[prop];\r\n    return typeof v === \"function\" ? v.bind(client) : v;\r\n  },\r\n});\r\n```\r\n\r\n> 最大的坑：D1 不支持交互式事务，回调式 `$transaction` 会直接报错。\r\n> 解决方式是在 Proxy 层降级成顺序执行。\r\n\r\n## 成本\r\n\r\n个人博客的场景下，这套方案**完全免费**。每天的请求量远在免费额度之内。\r\n\r\n## 结语\r\n\r\n如果你也在维护一个流量不大的站点，强烈建议试试这套组合。",
+        "cover": "https://www.ajcd.cc.cd/images/34.webp",
+        "category_id": 9001,
+        "status": "published",
+        "is_pinned": 1,
+        "views": 1282,
+        "likes": 42,
+        "word_count": 860,
+        "reading_time": 4,
+        "published_at": "2026-11-20T10:30:00.000Z",
+        "created_at": "2026-11-20T10:30:00.000Z",
+        "updated_at": "2026-11-29T16:37:28.104+00:00"
+      },
+      {
+        "id": 9002,
+        "title": "【示例】用 Next.js 16 写博客的一些感受",
+        "slug": "demo-nextjs16-feelings",
+        "description": "App Router、Server Components 与 Edge Runtime 的实际体验。",
+        "content": "## App Router 真香\r\n\r\n文件即路由，布局可以嵌套，Server Component 默认在服务端渲染，首屏性能很好。\r\n\r\n## 几个注意点\r\n\r\n1. 客户端组件要显式加 `\"use client\"`\r\n2. 环境变量分 `NEXT_PUBLIC_` 前缀和纯服务端两种\r\n3. 部署到 Workers 时，Node 原生模块要小心\r\n\r\n### 代码片段\r\n\r\n```tsx\r\nexport default async function Page() {\r\n  const data = await fetchData();\r\n  return <Article data={data} />;\r\n}\r\n```\r\n\r\n总体来说，开发体验比以前顺畅很多。",
+        "cover": "https://www.ajcd.cc.cd/images/39.webp",
+        "category_id": 9001,
+        "status": "published",
+        "is_pinned": 0,
+        "views": 866,
+        "likes": 28,
+        "word_count": 640,
+        "reading_time": 3,
+        "published_at": "2026-11-15T08:00:00.000Z",
+        "created_at": "2026-11-15T08:00:00.000Z",
+        "updated_at": "2026-11-29T16:46:47.405+00:00"
+      },
+      {
+        "id": 9003,
+        "title": "【示例】周末去海边走了走",
+        "slug": "demo-weekend-seaside",
+        "description": "放下键盘半天，去吹吹海风。附几张随手拍。",
+        "content": "## 出发\r\n\r\n周六早上睡到自然醒，临时决定去海边。带上相机就出门了。\r\n\r\n## 随手记\r\n\r\n海风很大，天很蓝。找了家临海的小店坐了一下午，什么也没干，就看着浪。\r\n\r\n生活不总是要有效率，偶尔浪费一点时间也挺好。\r\n\r\n---\r\n\r\n*照片已经放到相册示例里了。*",
+        "cover": "https://www.ajcd.cc.cd/images/20.webp",
+        "category_id": 9002,
+        "status": "published",
+        "is_pinned": 0,
+        "views": 453,
+        "likes": 19,
+        "word_count": 320,
+        "reading_time": 2,
+        "published_at": "2026-11-10T14:20:00.000Z",
+        "created_at": "2026-11-10T14:20:00.000Z",
+        "updated_at": "2026-11-29T16:37:35.043+00:00"
+      },
+      {
+        "id": 9004,
+        "title": "【示例】最近在读：《置身事内》",
+        "slug": "demo-reading-book",
+        "description": "一本讲中国经济运行的书，读完后对很多现象有了新理解。",
+        "content": "## 书摘\r\n\r\n> 理解现实，才能理解政策；理解政策，才能理解未来。\r\n\r\n## 一点感想\r\n\r\n这本书把地方政府、土地财政、产业链这些概念串了起来，读起来并不枯燥。\r\n\r\n## 推荐\r\n\r\n如果你对经济社会运作感兴趣，值得一看。",
+        "cover": "https://www.ajcd.cc.cd/images/60.webp",
+        "category_id": 9003,
+        "status": "published",
+        "is_pinned": 0,
+        "views": 319,
+        "likes": 11,
+        "word_count": 520,
+        "reading_time": 3,
+        "published_at": "2026-11-05T09:10:00.000Z",
+        "created_at": "2026-11-05T09:10:00.000Z",
+        "updated_at": "2026-11-29T16:37:39.177+00:00"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3736
+      },
+      "duration": 0.3736,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 4,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

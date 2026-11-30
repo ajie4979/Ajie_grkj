@@ -1,0 +1,108 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "category_id": 9001,
+        "name": "GitHub",
+        "url": "https://github.com",
+        "icon": "",
+        "description": "代码托管",
+        "platforms": "[\"web\"]",
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9002,
+        "category_id": 9001,
+        "name": "MDN",
+        "url": "https://developer.mozilla.org",
+        "icon": "",
+        "description": "Web 文档",
+        "platforms": "[\"web\"]",
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9003,
+        "category_id": 9001,
+        "name": "Cloudflare",
+        "url": "https://dash.cloudflare.com",
+        "icon": "",
+        "description": "CF 控制台",
+        "platforms": "[\"web\"]",
+        "sort": 8,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9004,
+        "category_id": 9002,
+        "name": "Figma",
+        "url": "https://figma.com",
+        "icon": "",
+        "description": "设计协作",
+        "platforms": "[\"web\"]",
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9005,
+        "category_id": 9002,
+        "name": "Unsplash",
+        "url": "https://unsplash.com",
+        "icon": "",
+        "description": "免费图片",
+        "platforms": "[\"web\"]",
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9006,
+        "category_id": 9003,
+        "name": "MDN 学习区",
+        "url": "https://developer.mozilla.org/zh-CN/docs/Learn",
+        "icon": "",
+        "description": "入门教程",
+        "platforms": "[\"web\"]",
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9007,
+        "category_id": 9003,
+        "name": "菜鸟教程",
+        "url": "https://www.runoob.com",
+        "icon": "",
+        "description": "中文教程",
+        "platforms": "[\"web\"]",
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3631
+      },
+      "duration": 0.3631,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 7,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

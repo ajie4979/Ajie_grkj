@@ -1,132 +1,155 @@
-# ddmer-1 部署踩坑记录
+# 部署踩坑记录（Cloudflare 版本）
 
-## 问题：Nginx 缓存导致 Mixed Content 错误
+记录这个项目从旧架构迁移到 Cloudflare 过程中实际踩过的坑。每一条都写清了**症状、根因、修复方式**，方便排查类似问题。
 
-### 症状
+> 部署步骤见 **[搭建教程.md](./搭建教程.md)**，配置说明见 **[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md)**。
+> 旧的 Nginx / Mixed Content 踩坑已随服务器方案一起废弃。
 
-部署到服务器后，浏览器访问出现大量混合内容错误：
+---
 
-```
-Mixed Content: The page at 'https://[你的域名]/' was loaded over HTTPS,
-but requested an insecure resource 'http://[你的域名]:8000/api/posts/count?status=published'.
-This request has been blocked; the content must be served over HTTPS.
-```
+## 1. D1 不支持交互式事务
 
-关键现象：
-- 编译产物里**完全没有** `http://[你的域名]:8000` 或 `localhost:8000`
-- `curl https://[你的域名]/api/health` 返回正常，Nginx 反代正常
-- 浏览器控制台 `fetch('/api/albums')` 能成功返回数据
-- 清除浏览器缓存、无痕模式、换浏览器都不行
-- 只有首页出问题，其他页面刷新后正常
+**症状**：调用 `$transaction(async (tx) => { ... })` 直接报错，删文章 / 相册级联操作失败。
 
-### 根因
+**根因**：Cloudflare D1 是 SQLite 内核，不支持交互式事务（begin / commit / rollback 跨请求）。
 
-**Nginx 缓存了旧的 HTML 页面。**
+**修复**：`app/lib/prisma.ts` 用 Proxy 包一层客户端，遇到 `$transaction` 降级为顺序执行：
 
-每次 `pnpm build` 后，Next.js 会生成新的 chunk 文件名（带 hash），比如：
-- 旧：`0.yx~-n01gczc.js`
-- 新：`0s4-wrpdah-.i.js`
-
-旧 HTML 页面引用旧 chunk 文件名。重新部署后：
-1. 新的 `.next` 文件夹里是新 chunk 文件
-2. 但 Nginx 还在返回缓存的旧 HTML
-3. 浏览器加载旧 HTML → 请求旧 chunk 文件名 → 文件不存在 → 报错
-
-### 解决方案
-
-在 Nginx 配置的 `location /` 块中**禁用代理缓存**：
-
-```nginx
-location / {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-
-    # 关键：禁用 Nginx 代理缓存，否则部署后会返回旧 HTML
-    proxy_no_cache 1;
-    proxy_cache_bypass 1;
-    proxy_cache off;
-    add_header Cache-Control "no-cache, no-store, must-revalidate";
-    add_header Pragma "no-cache";
-    add_header Expires "0";
-
-    proxy_connect_timeout 30s;
-    proxy_read_timeout 86400s;
-    proxy_send_timeout 30s;
-    proxy_http_version 1.1;
-    proxy_set_header Upgrade $http_upgrade;
-    proxy_set_header Connection "upgrade";
+```ts
+if (prop === "$transaction") {
+  return async (fn: any) => fn(client);
 }
 ```
 
-修改后重载 Nginx：
-```bash
-nginx -s reload
-```
+语义一致但没有原子性——个人博客场景影响很小，极端情况（中途出错）可能留下孤立数据。
 
 ---
 
-## API 代理方案
+## 2. Turbopack 构建 panic
 
-### 推荐方案：Next.js rewrites + Nginx 反代
+**症状**：`next build` 在 Workers 适配场景下崩溃，报 Turbopack 相关错误。
 
-**不要用环境变量拼接 API 地址**，改用 `next.config.ts` 的 `rewrites`：
+**修复**：所有构建脚本固定用 `--webpack`。`package.json` 里：
 
-```typescript
-// next.config.ts
-const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      { source: "/api/:path*", destination: "http://127.0.0.1:8000/api/:path*" },
-      { source: "/uploads/:path*", destination: "http://127.0.0.1:8000/uploads/:path*" },
-    ];
-  },
-  // ...
-};
+```json
+"build": "... next build --webpack"
 ```
 
-```typescript
-// siteConfig.ts
-apiBaseUrl: "",  // 硬编码空字符串，不用环境变量
-```
-
-**请求流程：**
-
-- **开发环境**（`pnpm dev`）：
-  ```
-  浏览器 → fetch("/api/posts") → Next.js dev server → rewrites 代理 → http://127.0.0.1:8000
-  ```
-
-- **生产环境**（服务器）：
-  ```
-  浏览器 → fetch("/api/posts") → Nginx location /api/ → proxy_pass http://127.0.0.1:8000
-  ```
-  （请求根本到不了 Next.js，Nginx 直接转发给后端）
-
-### 为什么不用环境变量
-
-`process.env.NEXT_PUBLIC_API_URL` 在 Next.js 的 SSR/客户端构建中行为不一致：
-- 空字符串 `NEXT_PUBLIC_API_URL=` 可能被当作 `undefined`
-- `??` 和 `||` 对空字符串的处理不同
-- 服务端渲染和客户端渲染可能用不同的值
-- 打包后值被内联到 JS 中，无法运行时修改
+不要去掉这个参数。
 
 ---
 
-## 服务器环境
+## 3. R2 无 CORS 头导致 epub 一直"加载中"
 
-- **服务器**：[你的服务器配置]
-- **面板**：[你的面板，如宝塔面板]
-- **前端**：Next.js，端口 3000
-- **后端**：Next.js API Routes + SQLite（无需额外后端服务）
-- **Nginx**：反向代理，`/` → 3000
-- **Node.js 启动命令**：`next start`（生产模式）
+**症状**：EPUB 阅读页永远转圈，curl 测代理接口却全是 200。
 
-### 注意事项
+**根因**：epubjs 用 `fetch` + Range 按字节读 zip，直连 R2 时因缺少 CORS 头被浏览器拦截。curl 不受 CORS 限制，所以数据链路测试全过，浏览器里却卡死。
 
-1. **Nginx 必须禁用缓存**，否则部署后会返回旧 HTML
-2. **服务器内存紧张**时，Next.js 进程可能占 500MB+，可加 `NODE_OPTIONS=--max-old-space-size=512` 限制内存
-3. **宝塔面板的 Node 项目管理器**可能有自己的缓存机制，重启项目后确认进程 PID 更新
-4. 部署后用 `curl -s https://[你的域名]/ | grep buildId` 确认返回的是最新构建
+**修复**：加同源代理 `/api/books/[id]/[...file]`，Worker 去 R2 取文件再转发浏览器，透传 Range 请求。阅读页不再直连 R2。
+
+---
+
+## 4. epubjs 把无扩展名 URL 当目录
+
+**症状**：明明有同源代理，EPUB 还是卡加载。浏览器 Network 里能看到请求了
+`api/books/9001/META-INF/container.xml` → 404。
+
+**根因**：epubjs 的 `determineType()` 看 URL **路径的扩展名**：
+- URL 带 `.epub` → 按单个 zip 文件解析
+- URL 无扩展名 → 判为"解压目录"，去拼 `META-INF/container.xml`
+
+我们的代理地址 `/api/books/9001/file` 没有扩展名，触发了目录分支，拼错路径就永远等不到解析结果。
+
+**修复**：
+1. 阅读页 EPUB 地址改成 `/api/books/{id}/file.epub`
+2. 代理路由改成 catch-all `[id]/[...file]/route.ts`，兼容任意后缀
+
+---
+
+## 5. 安全头把 EPUB / PDF 阅读器干掉
+
+**症状**：PDF 报"ajcd.cc.cd 拒绝了我的连接请求"，EPUB 白屏；TXT 正常。
+
+**根因**：安全加固时给全站加了：
+
+```
+X-Frame-Options: DENY
+Content-Security-Policy: frame-ancestors 'none'
+```
+
+PDF 用 `<iframe>` 预览、epubjs 内部也用 iframe 渲染章节，浏览器看到被加载文档带 `DENY` 就拒绝显示。
+TXT 是纯 React 文本渲染，不走 iframe，所以独善其身。
+
+**修复**（`middleware.ts`）：
+- `X-Frame-Options` 改为 `SAMEORIGIN`
+- CSP 的 `frame-ancestors` 改为 `'self'`
+- 补上 `frame-src 'self' blob: data:` 和 `worker-src`（epubjs 用 blob 加载章节）
+
+这样本站内部 iframe 正常，外部网站仍无法嵌套本站页面，安全性不降。
+
+---
+
+## 6. 无参数 URL 被 CDN 缓存 404
+
+**症状**：PDF 文件刚传到 R2 时访问了一次拿到 404，之后即使文件已上传也一直 404。
+
+**根因**：404 响应被 CDN 缓存了。
+
+**修复**：给 `file_url` 加版本号参数绕开缓存，例如 `demo-reader.pdf?v=2`。
+
+---
+
+## 7. 免费版 CPU 超限（1102 错误）
+
+**症状**：登录时偶发 1102，Worker 日志显示 CPU 超限。
+
+**根因**：Workers 免费版单请求 CPU 限额 10ms，登录的 bcrypt 哈希偶尔超时。
+
+**修复**：升级 $5/月 Workers 套餐即可。
+注意免费版**不支持** `limits.cpu_ms` 配置，不要往 `wrangler.jsonc` 里加这个字段（加了会报错）。
+
+---
+
+## 8. 音乐音源失效的应对
+
+**症状**：第三方音乐接口说挂就挂，播放器整个哑火。
+
+**经验**：关键链路不能只依赖一个外部接口。当前 `app/lib/netease.ts` 的策略：
+
+- 主线路：稳定的 302 直链服务
+- 备用：网易云官方接口 / gdstudio
+- 搜索结果用 `song/detail` 补封面地址
+
+后续若主线路失效，只需改这一个文件，前端无需改动。
+
+---
+
+## 9. 部署后瞬时 500/503
+
+**症状**：刚 `cf:deploy` 完访问页面，偶发 500 或 503。
+
+**根因**：Worker 滚动更新期，新旧版本切换。
+
+**修复**：不用处理，等几秒再测即可。验证脚本最好先预检几个接口都返回 200 再开始测。
+
+---
+
+## 10. 浏览器验证的注意事项
+
+- 本机 Chrome 需要走代理才能访问外网，代理地址看环境变量 `HTTPS_PROXY`，不要写死端口
+- 用 `playwright-core` + 系统 Chrome（`C:/Program Files/Google/Chrome/Application/chrome.exe`），
+  不要下载 Playwright 自带浏览器
+- **about:blank 页面里 `fetch` 外站图片会 CORS 失败**，不能用它判断图片死活；用 `curl` 或页面里的 `<img>` 标签验证
+- Windows Git Bash 下 `/tmp` 路径不通，临时文件写到项目目录内
+- 页面是客户端渲染时，`domcontentloaded` 后要等 8~10 秒正文才会出来，太早抓到的是空壳
+
+---
+
+## 验证方法小结
+
+| 场景 | 用什么 |
+|---|---|
+| 数据链路 / 图片是否可达 | `curl`（不受 CORS 影响）|
+| 浏览器里 iframe / CORS / epubjs 行为 | 真实 Chrome + playwright-core |
+| D1 数据结构 | `npx wrangler d1 execute ... --remote --json` |
+| Worker 运行状态 | `npx wrangler tail` 看实时日志 |

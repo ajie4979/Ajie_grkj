@@ -1,0 +1,48 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "github_id": 9001001,
+        "login": "demo-octocat",
+        "avatar": "https://www.ajcd.cc.cd/images/1.webp",
+        "bio": "示例评论用户",
+        "created_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9002,
+        "github_id": 9001002,
+        "login": "demo-dev",
+        "avatar": "https://www.ajcd.cc.cd/images/42.webp",
+        "bio": "热爱开源",
+        "created_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9003,
+        "github_id": 71809184,
+        "login": "ajie4979",
+        "avatar": "https://avatars.githubusercontent.com/u/71809184?v=4",
+        "bio": "因为AI的出现才成为了“天才程序员” ！",
+        "created_at": "2026-11-29T19:41:42.550+00:00"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2257
+      },
+      "duration": 0.2257,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 3,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

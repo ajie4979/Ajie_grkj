@@ -1,0 +1,48 @@
+[
+  {
+    "results": [
+      {
+        "id": 1,
+        "username": "admin",
+        "hashed_password": "$2b$10$G0q1cPib450..3L.LSBTt.K5JCWq5BzLYkhZK78ChEkoAj1A/DPOS",
+        "nickname": "Admin",
+        "avatar": "https://www.ajcd.cc.cd/images/2.webp",
+        "email": "",
+        "bio": "",
+        "is_admin": 1,
+        "created_at": "2026-11-28 19:11:41",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 2,
+        "username": "ajie4979",
+        "hashed_password": "",
+        "nickname": "ajie4979",
+        "avatar": "https://avatars.githubusercontent.com/u/71809184?v=4",
+        "email": "",
+        "bio": "",
+        "is_admin": 1,
+        "created_at": "2026-11-29T21:07:23.719+00:00",
+        "updated_at": "2026-11-29T21:07:23.719+00:00"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.4353
+      },
+      "duration": 0.4353,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 2,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

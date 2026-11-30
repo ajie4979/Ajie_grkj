@@ -1,0 +1,81 @@
+[
+  {
+    "results": [
+      {
+        "id": 9001,
+        "name": "【示例】星屿博客",
+        "slug": "demo-blog",
+        "description": "一个基于 Next.js + Cloudflare 的个人博客",
+        "long_description": "使用 OpenNext 部署到 Workers，D1 做数据库，R2 存静态资源，零成本运行。",
+        "cover_image": "https://www.ajcd.cc.cd/images/34.webp",
+        "tech_stack": "[\"Next.js\",\"Cloudflare\",\"Prisma\"]",
+        "link_github": "https://github.com/ajie4979/Ajie_grkj",
+        "link_gitee": "",
+        "link_live": "",
+        "link_docs": "",
+        "status": "completed",
+        "status_label": "已上线",
+        "is_featured": 1,
+        "sort": 10,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9002,
+        "name": "【示例】轻量工具箱",
+        "slug": "demo-toolbox",
+        "description": "常用开发工具合集",
+        "long_description": "把日常用到的格式化、编码转换小工具集成到一个页面。",
+        "cover_image": "https://www.ajcd.cc.cd/images/119.webp",
+        "tech_stack": "[\"TypeScript\",\"Vite\"]",
+        "link_github": "",
+        "link_gitee": "",
+        "link_live": "",
+        "link_docs": "",
+        "status": "completed",
+        "status_label": "开发中",
+        "is_featured": 1,
+        "sort": 9,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      },
+      {
+        "id": 9003,
+        "name": "【示例】读书清单",
+        "slug": "demo-reading-list",
+        "description": "记录读过与想读的书",
+        "long_description": "一个简单的书籍管理小应用，支持评分与标签。",
+        "cover_image": "https://www.ajcd.cc.cd/images/60.webp",
+        "tech_stack": "[\"Vue\",\"Tailwind\"]",
+        "link_github": "",
+        "link_gitee": "",
+        "link_live": "",
+        "link_docs": "",
+        "status": "completed",
+        "status_label": "规划中",
+        "is_featured": 0,
+        "sort": 8,
+        "created_at": "2026-11-29 09:19:31",
+        "updated_at": "2026-11-29 09:19:31"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.5373
+      },
+      "duration": 0.5373,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 3,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "results": [
+      {
+        "sql": "CREATE TABLE \"Album\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"title\" TEXT NOT NULL,\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"cover\" TEXT NOT NULL DEFAULT '',\n    \"photo_count\" INTEGER NOT NULL DEFAULT 0,\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"BookmarkCategory\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"icon\" TEXT NOT NULL DEFAULT '',\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"BookmarkSite\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"category_id\" INTEGER NOT NULL,\n    \"name\" TEXT NOT NULL,\n    \"url\" TEXT NOT NULL,\n    \"icon\" TEXT NOT NULL DEFAULT '',\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"platforms\" TEXT NOT NULL DEFAULT '[]',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"BookmarkSite_category_id_fkey\" FOREIGN KEY (\"category_id\") REFERENCES \"BookmarkCategory\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Category\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"slug\" TEXT NOT NULL,\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"post_count\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Chatter\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"content\" TEXT NOT NULL,\n    \"images\" TEXT NOT NULL DEFAULT '[]',\n    \"mood\" TEXT NOT NULL DEFAULT '',\n    \"likes\" INTEGER NOT NULL DEFAULT 0,\n    \"comments_count\" INTEGER NOT NULL DEFAULT 0,\n    \"status\" TEXT NOT NULL DEFAULT 'draft',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"ChatterComment\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"chatter_id\" INTEGER NOT NULL,\n    \"parent_id\" INTEGER,\n    \"github_user_id\" INTEGER,\n    \"email_user_name\" TEXT NOT NULL DEFAULT '',\n    \"email_user_avatar\" TEXT NOT NULL DEFAULT '',\n    \"content\" TEXT NOT NULL,\n    \"ip\" TEXT NOT NULL DEFAULT '',\n    \"likes\" INTEGER NOT NULL DEFAULT 0,\n    \"status\" TEXT NOT NULL DEFAULT 'approved',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"ChatterComment_chatter_id_fkey\" FOREIGN KEY (\"chatter_id\") REFERENCES \"Chatter\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"ChatterComment_parent_id_fkey\" FOREIGN KEY (\"parent_id\") REFERENCES \"ChatterComment\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"ChatterComment_github_user_id_fkey\" FOREIGN KEY (\"github_user_id\") REFERENCES \"GitHubUser\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Comment\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"post_id\" INTEGER NOT NULL,\n    \"parent_id\" INTEGER,\n    \"github_user_id\" INTEGER,\n    \"email_user_name\" TEXT NOT NULL DEFAULT '',\n    \"email_user_avatar\" TEXT NOT NULL DEFAULT '',\n    \"content\" TEXT NOT NULL,\n    \"likes\" INTEGER NOT NULL DEFAULT 0,\n    \"ip\" TEXT NOT NULL DEFAULT '',\n    \"status\" TEXT NOT NULL DEFAULT 'approved',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"Comment_post_id_fkey\" FOREIGN KEY (\"post_id\") REFERENCES \"Post\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"Comment_parent_id_fkey\" FOREIGN KEY (\"parent_id\") REFERENCES \"Comment\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"Comment_github_user_id_fkey\" FOREIGN KEY (\"github_user_id\") REFERENCES \"GitHubUser\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"FriendLink\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"url\" TEXT NOT NULL,\n    \"avatar\" TEXT NOT NULL DEFAULT '',\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"is_approved\" BOOLEAN NOT NULL DEFAULT false,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"GitHubUser\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"github_id\" INTEGER NOT NULL,\n    \"login\" TEXT NOT NULL,\n    \"avatar\" TEXT NOT NULL DEFAULT '',\n    \"bio\" TEXT NOT NULL DEFAULT '',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Message\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"github_user_id\" INTEGER,\n    \"parent_id\" INTEGER,\n    \"content\" TEXT NOT NULL,\n    \"ip\" TEXT NOT NULL DEFAULT '',\n    \"status\" TEXT NOT NULL DEFAULT 'approved',\n    \"likes\" INTEGER NOT NULL DEFAULT 0,\n    \"email_user_name\" TEXT NOT NULL DEFAULT '',\n    \"email_user_avatar\" TEXT NOT NULL DEFAULT '',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"Message_parent_id_fkey\" FOREIGN KEY (\"parent_id\") REFERENCES \"Message\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"Message_github_user_id_fkey\" FOREIGN KEY (\"github_user_id\") REFERENCES \"GitHubUser\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Music\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"title\" TEXT NOT NULL,\n    \"artist\" TEXT NOT NULL DEFAULT '',\n    \"cover\" TEXT NOT NULL DEFAULT '',\n    \"src\" TEXT NOT NULL,\n    \"lrc\" TEXT NOT NULL DEFAULT '',\n    \"lrcSrc\" TEXT NOT NULL DEFAULT '',\n    \"type\" TEXT NOT NULL DEFAULT 'local',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Photo\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"album_id\" INTEGER NOT NULL,\n    \"url\" TEXT NOT NULL,\n    \"caption\" TEXT NOT NULL DEFAULT '',\n    \"orientation\" TEXT NOT NULL DEFAULT 'landscape',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"Photo_album_id_fkey\" FOREIGN KEY (\"album_id\") REFERENCES \"Album\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Post\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"title\" TEXT NOT NULL,\n    \"slug\" TEXT NOT NULL,\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"content\" TEXT NOT NULL DEFAULT '',\n    \"cover\" TEXT NOT NULL DEFAULT '',\n    \"category_id\" INTEGER,\n    \"status\" TEXT NOT NULL DEFAULT 'draft',\n    \"is_pinned\" BOOLEAN NOT NULL DEFAULT false,\n    \"views\" INTEGER NOT NULL DEFAULT 0,\n    \"likes\" INTEGER NOT NULL DEFAULT 0,\n    \"word_count\" INTEGER NOT NULL DEFAULT 0,\n    \"reading_time\" INTEGER NOT NULL DEFAULT 0,\n    \"published_at\" DATETIME,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"Post_category_id_fkey\" FOREIGN KEY (\"category_id\") REFERENCES \"Category\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"PostTag\" (\n    \"post_id\" INTEGER NOT NULL,\n    \"tag_id\" INTEGER NOT NULL,\n\n    PRIMARY KEY (\"post_id\", \"tag_id\"),\n    CONSTRAINT \"PostTag_post_id_fkey\" FOREIGN KEY (\"post_id\") REFERENCES \"Post\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE,\n    CONSTRAINT \"PostTag_tag_id_fkey\" FOREIGN KEY (\"tag_id\") REFERENCES \"Tag\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Project\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"slug\" TEXT NOT NULL,\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"long_description\" TEXT NOT NULL DEFAULT '',\n    \"cover_image\" TEXT NOT NULL DEFAULT '',\n    \"tech_stack\" TEXT NOT NULL DEFAULT '[]',\n    \"link_github\" TEXT NOT NULL DEFAULT '',\n    \"link_gitee\" TEXT NOT NULL DEFAULT '',\n    \"link_live\" TEXT NOT NULL DEFAULT '',\n    \"link_docs\" TEXT NOT NULL DEFAULT '',\n    \"status\" TEXT NOT NULL DEFAULT 'developing',\n    \"status_label\" TEXT NOT NULL DEFAULT '',\n    \"is_featured\" BOOLEAN NOT NULL DEFAULT false,\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"SiteConfig\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"key\" TEXT NOT NULL,\n    \"value\" TEXT NOT NULL DEFAULT '',\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Tag\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"slug\" TEXT NOT NULL,\n    \"post_count\" INTEGER NOT NULL DEFAULT 0\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"Visitor\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"ip\" TEXT NOT NULL,\n    \"path\" TEXT NOT NULL DEFAULT '',\n    \"user_agent\" TEXT NOT NULL DEFAULT '',\n    \"city\" TEXT NOT NULL DEFAULT '',\n    \"region\" TEXT NOT NULL DEFAULT '',\n    \"country\" TEXT NOT NULL DEFAULT '',\n    \"district\" TEXT NOT NULL DEFAULT '',\n    \"org\" TEXT NOT NULL DEFAULT '',\n    \"asn\" TEXT NOT NULL DEFAULT '',\n    \"is_mobile\" BOOLEAN NOT NULL DEFAULT false,\n    \"is_proxy\" BOOLEAN NOT NULL DEFAULT false,\n    \"is_hosting\" BOOLEAN NOT NULL DEFAULT false,\n    \"browser\" TEXT NOT NULL DEFAULT '',\n    \"os\" TEXT NOT NULL DEFAULT '',\n    \"device_type\" TEXT NOT NULL DEFAULT '',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE _cf_KV (\n        key TEXT PRIMARY KEY,\n        value BLOB\n      ) WITHOUT ROWID"
+      },
+      {
+        "sql": "CREATE TABLE \"book\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"title\" TEXT NOT NULL,\n    \"author\" TEXT NOT NULL DEFAULT '',\n    \"cover\" TEXT NOT NULL DEFAULT '',\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"file_url\" TEXT NOT NULL,\n    \"format\" TEXT NOT NULL DEFAULT 'epub',\n    \"file_size\" INTEGER NOT NULL DEFAULT 0,\n    \"category_id\" INTEGER,\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"views\" INTEGER NOT NULL DEFAULT 0,\n    \"chapter_count\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"book_category_id_fkey\" FOREIGN KEY (\"category_id\") REFERENCES \"book_category\" (\"id\") ON DELETE SET NULL ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"book_category\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"slug\" TEXT NOT NULL,\n    \"description\" TEXT NOT NULL DEFAULT '',\n    \"sort\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"book_chapter\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"book_id\" INTEGER NOT NULL,\n    \"title\" TEXT NOT NULL,\n    \"href\" TEXT NOT NULL,\n    \"order\" INTEGER NOT NULL DEFAULT 0,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"book_chapter_book_id_fkey\" FOREIGN KEY (\"book_id\") REFERENCES \"book\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"book_note\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"book_id\" INTEGER NOT NULL,\n    \"chapter_id\" INTEGER,\n    \"text\" TEXT NOT NULL,\n    \"note\" TEXT NOT NULL DEFAULT '',\n    \"color\" TEXT NOT NULL DEFAULT '#facc15',\n    \"cfi\" TEXT NOT NULL DEFAULT '',\n    \"chapter_title\" TEXT NOT NULL DEFAULT '',\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT \"book_note_book_id_fkey\" FOREIGN KEY (\"book_id\") REFERENCES \"book\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"email_verification\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"email\" TEXT NOT NULL,\n    \"code\" TEXT NOT NULL,\n    \"verified\" BOOLEAN NOT NULL DEFAULT false,\n    \"expires_at\" DATETIME NOT NULL,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"login_log\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"user_id\" INTEGER NOT NULL DEFAULT 0,\n    \"username\" TEXT NOT NULL DEFAULT '',\n    \"ip\" TEXT NOT NULL DEFAULT '',\n    \"address\" TEXT NOT NULL DEFAULT '',\n    \"system\" TEXT NOT NULL DEFAULT '',\n    \"browser\" TEXT NOT NULL DEFAULT '',\n    \"summary\" TEXT NOT NULL DEFAULT '',\n    \"operating_time\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"music_favorite\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"song_id\" TEXT NOT NULL UNIQUE,\n    \"title\" TEXT NOT NULL DEFAULT '',\n    \"artist\" TEXT NOT NULL DEFAULT '',\n    \"cover\" TEXT NOT NULL DEFAULT '',\n    \"url_id\" TEXT NOT NULL DEFAULT '',\n    \"lyric_id\" TEXT NOT NULL DEFAULT '',\n    \"added_by\" INTEGER,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"reading_progress\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"book_id\" INTEGER NOT NULL,\n    \"chapter_id\" INTEGER,\n    \"chapter_title\" TEXT NOT NULL DEFAULT '',\n    \"position\" REAL NOT NULL DEFAULT 0,\n    \"updated_at\" DATETIME NOT NULL,\n    CONSTRAINT \"reading_progress_book_id_fkey\" FOREIGN KEY (\"book_id\") REFERENCES \"book\" (\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE \"user\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"username\" TEXT NOT NULL,\n    \"hashed_password\" TEXT NOT NULL,\n    \"nickname\" TEXT NOT NULL DEFAULT '',\n    \"avatar\" TEXT NOT NULL DEFAULT '',\n    \"email\" TEXT NOT NULL DEFAULT '',\n    \"bio\" TEXT NOT NULL DEFAULT '',\n    \"is_admin\" BOOLEAN NOT NULL DEFAULT false,\n    \"created_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    \"updated_at\" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.401
+      },
+      "duration": 0.401,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 100,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

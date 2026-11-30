@@ -1,0 +1,15 @@
+
+{
+  "error": {
+    "text": "A request to the Cloudflare API (/accounts/924dbf0e0ccfee7712adf7799f3944d5/d1/database/77670cb6-28dd-4cd0-bc60-57d68c3b708b/query) failed.",
+    "notes": [
+      {
+        "text": "no such table: MusicFavorite: SQLITE_ERROR [code: 7500]"
+      }
+    ],
+    "kind": "error",
+    "name": "APIError",
+    "code": 7500,
+    "accountTag": "924dbf0e0ccfee7712adf7799f3944d5"
+  }
+}

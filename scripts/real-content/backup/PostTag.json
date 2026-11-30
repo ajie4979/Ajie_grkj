@@ -1,0 +1,52 @@
+[
+  {
+    "results": [
+      {
+        "post_id": 9001,
+        "tag_id": 9001
+      },
+      {
+        "post_id": 9001,
+        "tag_id": 9002
+      },
+      {
+        "post_id": 9002,
+        "tag_id": 9002
+      },
+      {
+        "post_id": 9002,
+        "tag_id": 9003
+      },
+      {
+        "post_id": 9003,
+        "tag_id": 9004
+      },
+      {
+        "post_id": 9004,
+        "tag_id": 9005
+      },
+      {
+        "post_id": 9004,
+        "tag_id": 9004
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2611
+      },
+      "duration": 0.2611,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 7,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

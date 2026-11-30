@@ -1,0 +1,206 @@
+[
+  {
+    "results": [
+      {
+        "id": 1,
+        "key": "title",
+        "value": "阿杰的个人空间",
+        "description": "网站标题",
+        "updated_at": "2026-11-29T13:26:33.904+00:00"
+      },
+      {
+        "id": 2,
+        "key": "url",
+        "value": "https://ajcd.cc.cd/",
+        "description": "网站地址",
+        "updated_at": "2026-11-29T13:26:48.085+00:00"
+      },
+      {
+        "id": 3,
+        "key": "authorName",
+        "value": "阿杰",
+        "description": "作者名",
+        "updated_at": "2026-11-29T13:26:53.888+00:00"
+      },
+      {
+        "id": 4,
+        "key": "bio",
+        "value": "一方小小的网络自留地，\n用来存放代码、项目、照片、音乐与零散思绪。\n我是阿杰，在这里慢慢写，慢慢记录。",
+        "description": "个人简介",
+        "updated_at": "2026-11-29T19:58:29.563+00:00"
+      },
+      {
+        "id": 5,
+        "key": "avatarUrl",
+        "value": "https://img.ajcd.cc.cd/uploads/1795958826857-favitc.png",
+        "description": "头像图片地址",
+        "updated_at": "2026-11-29T13:27:13.795+00:00"
+      },
+      {
+        "id": 6,
+        "key": "websiteUrl",
+        "value": "https://www.ajcd.cc.cd",
+        "description": "头像点击跳转链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 7,
+        "key": "useGradient",
+        "value": "true",
+        "description": "是否使用渐变背景",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 8,
+        "key": "themeColors",
+        "value": "[\"#a18cd1\",\"#fbc2eb\",\"#a1c4fd\",\"#c2e9fb\"]",
+        "description": "主题颜色数组",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 9,
+        "key": "bgImages",
+        "value": "[\"https://www.ajcd.cc.cd/images/1.webp\",\"https://www.ajcd.cc.cd/images/20.webp\"]",
+        "description": "背景图片地址数组",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 10,
+        "key": "defaultPostCover",
+        "value": "https://www.ajcd.cc.cd/images/34.webp",
+        "description": "文章默认封面图",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 11,
+        "key": "photoWallImage",
+        "value": "https://www.ajcd.cc.cd/images/20.webp",
+        "description": "照片墙预览图",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 12,
+        "key": "cloudMusicPlaylistId",
+        "value": "",
+        "description": "网易云音乐歌单ID",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 13,
+        "key": "cloudMusicIds",
+        "value": "[]",
+        "description": "网易云音乐歌曲ID数组（JSON）",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 14,
+        "key": "apiBaseUrl",
+        "value": "",
+        "description": "后端API地址（空则使用当前域名）",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 15,
+        "key": "social_github",
+        "value": "https://github.com/ajie4979",
+        "description": "GitHub链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 16,
+        "key": "social_bilibili",
+        "value": "https://space.bilibili.com",
+        "description": "Bilibili链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 17,
+        "key": "social_email",
+        "value": "ajie4979@163.com",
+        "description": "邮箱地址",
+        "updated_at": "2026-11-29T13:27:42.809+00:00"
+      },
+      {
+        "id": 18,
+        "key": "social_x",
+        "value": "",
+        "description": "X(Twitter)链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 19,
+        "key": "social_youtube",
+        "value": "",
+        "description": "YouTube链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 20,
+        "key": "icp_name",
+        "value": "",
+        "description": "ICP备案号",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 21,
+        "key": "icp_link",
+        "value": "",
+        "description": "ICP备案链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 22,
+        "key": "moeIcp_name",
+        "value": "萌ICP备20264979号",
+        "description": "萌ICP备案号",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 23,
+        "key": "moeIcp_link",
+        "value": "https://icp.gov.moe/?keyword=20264979",
+        "description": "萌ICP备案链接",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 24,
+        "key": "chatterTitle",
+        "value": "留言",
+        "description": "说说/留言页面标题",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 25,
+        "key": "chatterDescription",
+        "value": "记录生活、技术与随想",
+        "description": "说说/留言页面描述",
+        "updated_at": "2026-11-28 19:11:41"
+      },
+      {
+        "id": 46,
+        "key": "buildDate",
+        "value": "2026-11-28T00:00:00",
+        "description": "站点上线时间（页脚运行天数从这里算）",
+        "updated_at": "2026-11-29 14:00:03"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "NRT",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.3449
+      },
+      "duration": 0.3449,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 323584,
+      "rows_read": 26,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]

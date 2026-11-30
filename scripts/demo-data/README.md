@@ -38,7 +38,7 @@ PDF 的 `file_url` 带 `?v=2` 是为了绕过此前无参数 URL 的 404 被 CDN
 ```bash
 cd C:/Users/J/Desktop/Ajie_grkj/ddmer-1
 export CLOUDFLARE_API_KEY=<你的Key>
-export CLOUDFLARE_EMAIL=61421936@qq.com
+export CLOUDFLARE_EMAIL=<你的CF账号邮箱>
 
 npx wrangler d1 execute ddmer-blog-db --remote --file=scripts/demo-data/demo-clear.sql
 ```
