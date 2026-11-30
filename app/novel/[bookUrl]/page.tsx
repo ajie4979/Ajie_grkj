@@ -167,12 +167,14 @@ export default function BookDetailPage() {
       if (!book) return;
       try {
         let allText = "";
+        // 统一走同源代理，直连 R2 会因缺少 CORS 头被浏览器拦截
+        const proxyUrl = `/api/books/${book.id}/file`;
         if (book.format === "txt") {
-          const res = await fetch(book.file_url);
+          const res = await fetch(proxyUrl);
           allText = await res.text();
         } else if (book.format === "epub") {
           const JSZip = (await import("jszip")).default;
-          const res = await fetch(book.file_url);
+          const res = await fetch(proxyUrl);
           const buf = await res.arrayBuffer();
           const zip = await JSZip.loadAsync(buf);
           const containerXml = await zip.file("META-INF/container.xml")?.async("text");
