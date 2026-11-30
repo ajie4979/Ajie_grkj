@@ -67,7 +67,7 @@ if (screen.width >= 768) {
   Promise.all([
     loadExternalResource(live2d_path + 'css/right.css?v=5', 'css'),
     loadExternalResource(live2d_path + 'live2d.min.js', 'js'),
-    loadExternalResource(live2d_path + 'jsdelivr/random/waifu-tips.js?v=4', 'js'),
+    loadExternalResource(live2d_path + 'jsdelivr/random/waifu-tips.js?v=5', 'js'),
   ]).then(() => {
     // 配置选项的具体用法见 README.md
     initWidget({
