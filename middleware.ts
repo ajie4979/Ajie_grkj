@@ -7,25 +7,31 @@ export function middleware(request: NextRequest) {
 
   // ── 安全响应头 ──
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
+  // SAMEORIGIN：禁止外站把本站页面嵌进 iframe（防点击劫持），但允许本站页面内的
+  // iframe 加载本站资源——PDF 预览与 epubjs 章节渲染都依赖同源 iframe，用 DENY 会导致白屏。
+  response.headers.set("X-Frame-Options", "SAMEORIGIN");
   response.headers.set("X-XSS-Protection", "0"); // 现代浏览器已弃用，设为 0 避免误报
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set(
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()"
   );
-  // 基础 CSP：禁止被嵌套、限制脚本/样式来源到本站内联与静态资源。
+  // 基础 CSP：限制脚本/样式来源到本站内联与静态资源，frame-ancestors 'self'
+  // 只允许本站嵌套（防外站点击劫持，同时放行 PDF/epubjs 的同源 iframe）。
   // 允许 'unsafe-inline' 与 'unsafe-eval' 是因为 Next.js 内联 hydration 脚本、
   // 前端 three.js/codemirror 等依赖 eval；先以报告型策略落地避免误伤功能。
   response.headers.set(
     "Content-Security-Policy",
-    "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; " +
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; " +
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https: http:; " +
       "style-src 'self' 'unsafe-inline' https:; " +
       "img-src 'self' data: blob: https: http:; " +
       "font-src 'self' data: https:; " +
       "connect-src 'self' https: http: ws: wss:; " +
-      "media-src 'self' blob: https: http:"
+      "media-src 'self' blob: https: http:; " +
+      // epubjs 用 blob: URL 的 iframe 渲染章节、用 blob worker 解析 zip，必须放行
+      "frame-src 'self' blob: data:; child-src 'self' blob: data:; " +
+      "worker-src 'self' blob: data:"
   );
 
   // 生产环境强制 HTTPS
