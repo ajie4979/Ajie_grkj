@@ -514,8 +514,9 @@ export default function BookDetailPage() {
         const epubModule = await import("epubjs");
         const ePub = epubModule.default || (epubModule as any);
 
-        // 走同源代理接口：epubjs 需要 fetch + Range 读取 zip，直连 R2 会因缺少 CORS 头被浏览器拦截
-        const fullUrl = `/api/books/${book.id}/file`;
+        // 走同源代理接口：epubjs 需要 fetch + Range 读取 zip，直连 R2 会因缺少 CORS 头被浏览器拦截。
+        // 关键：URL 必须带 .epub 扩展名，否则 epubjs 判定为「目录」会去拼 META-INF/container.xml→404 卡加载。
+        const fullUrl = `/api/books/${book.id}/file.epub`;
         const book_epub = ePub(fullUrl);
         bookRef.current = book_epub;
 
@@ -777,6 +778,11 @@ export default function BookDetailPage() {
 
   // Reading mode
   if (reading) {
+    // 阅读宽度：三种格式（EPUB/PDF/TXT）共用，切换后统一收窄并居中
+    const widthClass =
+      settings.contentWidth === "narrow" ? "max-w-md" :
+      settings.contentWidth === "normal" ? "max-w-xl" :
+      settings.contentWidth === "wide" ? "max-w-4xl" : "max-w-xl";
     return (
       <div className="h-screen flex flex-col">
         {/* Top bar */}
@@ -968,11 +974,7 @@ export default function BookDetailPage() {
             <div
               className={`${
                 settings.theme === "custom" ? "" : t.bg
-              } backdrop-blur-md rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden relative h-full w-full ${
-                settings.contentWidth === "narrow" ? "max-w-md" :
-                settings.contentWidth === "normal" ? "max-w-xl" :
-                settings.contentWidth === "wide" ? "max-w-4xl" : ""
-              }`}
+              } backdrop-blur-md rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden relative h-full w-full ${widthClass}`}
               style={{
                 ...(settings.theme === "custom"
                   ? { backgroundColor: settings.customColor }
@@ -1075,13 +1077,15 @@ export default function BookDetailPage() {
 
         {/* PDF Viewer */}
         {book.format === "pdf" && (
-          <div className="rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
-            <iframe
-              src={`/api/books/${book.id}/file`}
-              className="w-full"
-              style={{ height: "calc(100vh - 120px)" }}
-              title={book.title}
-            />
+          <div className={`mx-auto ${widthClass}`}>
+            <div className="rounded-2xl border border-slate-200/50 dark:border-slate-700/50 overflow-hidden">
+              <iframe
+                src={`/api/books/${book.id}/file`}
+                className="w-full"
+                style={{ height: "calc(100vh - 120px)" }}
+                title={book.title}
+              />
+            </div>
           </div>
         )}
 
@@ -1093,7 +1097,7 @@ export default function BookDetailPage() {
               <div
                 className={`${
                   settings.theme === "custom" ? "" : t.bg
-                } backdrop-blur-md rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 md:p-10`}
+                } backdrop-blur-md rounded-2xl border border-slate-200/50 dark:border-slate-700/50 p-6 md:p-10 mx-auto ${widthClass}`}
                 style={
                   settings.theme === "custom"
                     ? { backgroundColor: settings.customColor }

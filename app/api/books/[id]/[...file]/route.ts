@@ -4,13 +4,15 @@ import { prisma } from "@/app/lib/prisma";
 export const dynamic = "force-dynamic";
 
 /**
- * 同源代理图书文件（EPUB/TXT），解决 epubjs 跨域 fetch R2 时的 CORS 拦截。
- * 阅读页用 /api/books/{id}/file 作为 src，浏览器与本站同源，无 CORS 问题。
+ * 同源代理图书文件（EPUB/TXT/PDF），解决浏览器直连 R2 时的 CORS 拦截。
+ * 阅读页用 /api/books/{id}/file[.epub] 作为 src，浏览器与本站同源，无 CORS 问题。
  * 支持 Range 请求（epubjs 需要按字节读取 zip 内容）。
+ * 用 catch-all 兼容 file / file.epub：epubjs 要求 URL 带 .epub 扩展名才会
+ * 按「单个 zip 文件」解析，否则当目录去拼 META-INF/container.xml 导致 404。
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string; file?: string[] }> }
 ) {
   try {
     const { id } = await params;
