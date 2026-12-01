@@ -15,7 +15,7 @@ export default async function AboutPage() {
   const avatarUrl = dbConfig.avatarUrl || siteConfig.avatarUrl;
   let contentHtml = "博主很懒，还没有写自我介绍哦...";
   // 后台配置的封面优先，其次源码 frontmatter，最后默认图
-  let coverImage = dbConfig.aboutCover || "/images/2.webp";
+  let coverImage = dbConfig.aboutCover || "/images/58.webp";
 
   try {
     // 后台站点配置 aboutContent 优先，留空时回退到源码 about-content
@@ -70,7 +70,7 @@ export default async function AboutPage() {
               关于本站
             </h1>
             <p className="text-sm md:text-lg text-indigo-600 dark:text-indigo-400 font-bold tracking-widest uppercase transition-colors duration-700">
-              基于 Starhiro 项目二次开发
+              Cloudflare 全栈部署 · 零成本运行
             </p>
           </div>
 
