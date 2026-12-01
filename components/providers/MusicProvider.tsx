@@ -503,6 +503,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally reset on song change only
     setLyrics([]);
     setCurrentLyric("");
+    lyricIndexRef.current = 0;
+    lastUiUpdate.current = 0;
 
     if (song.lrcUrl) {
       fetch(song.lrcUrl)
@@ -565,17 +567,34 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setIsPlaying(true);
   }, []);
 
+  // timeupdate 每秒触发约 4 次，这里节流到 ~4fps（250ms），
+  // 避免每次都触发整棵 Provider 重渲染导致播放卡顿。
+  const lastUiUpdate = useRef(0);
+  const lyricIndexRef = useRef(0);
   const handleTimeUpdate = useCallback(() => {
-    if (!audioRef.current) return;
-    const ct = audioRef.current.currentTime;
-    const dur = audioRef.current.duration || 0;
+    const audio = audioRef.current;
+    if (!audio) return;
+    const ct = audio.currentTime;
+    const dur = audio.duration || 0;
+    const now = Date.now();
+
+    // 歌词行变化立即更新（不受节流影响），用游标避免每次 reverse().find 全量遍历
+    if (lyrics.length > 0) {
+      while (lyricIndexRef.current + 1 < lyrics.length && lyrics[lyricIndexRef.current + 1].time <= ct) {
+        lyricIndexRef.current += 1;
+      }
+      while (lyricIndexRef.current > 0 && lyrics[lyricIndexRef.current].time > ct) {
+        lyricIndexRef.current -= 1;
+      }
+      const active = lyrics[lyricIndexRef.current];
+      if (active) setCurrentLyric((prev) => (prev === active.text ? prev : active.text));
+    }
+
+    if (now - lastUiUpdate.current < 250) return;
+    lastUiUpdate.current = now;
     setCurrentTime(ct);
     setDuration(dur);
     setProgress(dur > 0 ? (ct / dur) * 100 : 0);
-    if (lyrics.length > 0) {
-      const active = [...lyrics].reverse().find((l) => ct >= l.time);
-      if (active) setCurrentLyric(active.text);
-    }
   }, [lyrics]);
 
   const handleEnded = useCallback(() => {
@@ -624,6 +643,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           key={playlist[currentIndex].id}
           ref={audioRef}
           src={playlist[currentIndex].src}
+          preload="auto"
           onTimeUpdate={handleTimeUpdate}
           onEnded={handleEnded}
           onLoadedMetadata={handleTimeUpdate}
